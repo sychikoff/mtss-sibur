@@ -1,0 +1,7 @@
+﻿scenario,control,label,identical_shifts,repeats,geo_gross_m,geo_net_m
+site,noCoverage,Дополнительный геоканал недоступен,1024,1024,0.0,-0.12
+site,freshETA,Штатный ETA всегда актуален,1024,1024,0.0,-0.12
+base,noCoverage,Дополнительный геоканал недоступен,1024,1024,0.0,-0.12
+base,freshETA,Штатный ETA всегда актуален,1024,1024,0.0,-0.12
+peak,noCoverage,Дополнительный геоканал недоступен,1024,1024,0.0,-0.12
+peak,freshETA,Штатный ETA всегда актуален,1024,1024,0.0,-0.12

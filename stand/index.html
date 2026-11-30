@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172425">
+  <title>Диспетчерская · Двойник отгрузки ПСВ</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="shift-view.css">
+  <link rel="stylesheet" href="live-view.css">
+  <script src="research/results/web-data.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="shift/results/web-data.js" defer></script>
+  <script src="shift-advanced.js" defer></script>
+  <script src="shift-view.js" defer></script>
+  <script src="live_economics/live-inputs.js" defer></script>
+  <script src="live_economics/live-calc.js" defer></script>
+  <script src="live-view.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="mast"><div class="mast-inner">
+    <a class="identity" href="#dispatch" aria-label="Двойник отгрузки, диспетчерская"><i class="brand-mark" aria-hidden="true"><b></b><b></b><b></b></i><span>Двойник отгрузки</span></a>
+    <nav aria-label="Разделы"><a href="#live">Сканирование</a><a href="#dispatch">Диспетчерская</a><a href="#shift">Смена у ворот</a><a href="#research">Исследование</a><a href="#project">О проекте</a></nav>
+    <span class="mast-tag"><i></i>Локальный стенд</span>
+  </div></header>
+  <main id="main" class="shell">
+    <div id="error" class="error" role="alert" hidden></div>
+    <section id="live" class="page" aria-labelledby="live-title" hidden>
+      <div class="intro live-intro">
+        <div class="kicker"><span class="dot-red"></span> Конкурс МТС · пост погрузки 01</div>
+        <h1 id="live-title">Последняя паллета</h1>
+        <p>Два заказа ждут одних ворот. Подтвердите последнюю паллету на ТСД и проследите, как сообщение склада меняет вызов машины.</p>
+      </div>
+      <div class="card live-toolbar">
+        <div><div class="eyebrow">Связь со стендом</div><div id="live-status" role="status" aria-live="polite">Проверяем соединение</div><div id="live-substatus" class="live-note"></div></div>
+        <div class="live-actions">
+          <a id="live-open-host" class="button secondary" href="http://127.0.0.1:18185/#live" target="_blank" rel="noopener" hidden>Открыть локальный стенд ↗</a>
+          <button type="button" class="button secondary" id="live-refresh" hidden>Проверить связь</button>
+          <button type="button" class="button secondary" id="live-new" hidden>Начать показ</button>
+          <a class="button primary" id="live-tsd" target="_blank" rel="noopener" hidden>Открыть ТСД ↗</a>
+        </div>
+      </div>
+      <p class="error" id="live-action-error" role="alert" hidden></p>
+      <div class="live-grid">
+        <article class="card live-orders">
+          <div class="eyebrow">Остаток к подтверждению</div><h2>Готовность заказов</h2>
+          <div id="live-order-list"><p class="live-placeholder">После запуска здесь появятся заказы и подтверждённые в Odoo паллеты.</p></div>
+        </article>
+        <article class="card live-call">
+          <div class="eyebrow">Ворота 01</div><h2>Кого вызвать первым</h2>
+          <div id="live-gate" class="live-gate">Ожидаем данные</div>
+          <p id="live-reason">Решение появится после подготовки заказов.</p>
+          <div id="live-compare-order" class="live-compare-order" hidden></div>
+        </article>
+      </div>
+      <article id="live-label-card" class="card live-label-card" hidden>
+        <div><div class="eyebrow">Этикетка для ТСД</div><h2>Последняя паллета заказа А</h2>
+          <p class="live-note">Откройте ТСД в соседней вкладке. Сканер с клавиатурным вводом передаст этот код. Для показа с одного компьютера его можно ввести вручную.</p>
+        </div>
+        <div class="live-label">
+          <canvas id="live-barcode" role="img" aria-label="Этикетка GS1-128 последней паллеты"></canvas>
+          <code id="live-hri"></code>
+          <button type="button" id="live-print" class="text-btn">Распечатать этикетку</button>
+          <div class="live-input-code"><code id="live-sscc" aria-label="18 цифр для ручного ввода на ТСД"></code>
+            <button type="button" id="live-copy" class="text-btn">Скопировать 18 цифр</button></div>
+        </div>
+      </article>
+      <article class="card live-economy">
+        <div class="eyebrow">Два порядка подачи · те же машины</div><h2>Стоимость этого решения</h2>
+        <p id="live-cost-note" class="live-note">После подтверждения груза сравним вызов А с порядком, доступным диспетчеру без сообщения.</p>
+        <div id="live-calculated" hidden>
+          <div id="live-money" class="live-money-grid"></div>
+          <div class="table-wrap"><table><caption class="sr">Время подачи и начисления по рыночному тарифу для каждой машины</caption>
+            <thead><tr><th>Машина</th><th>Погрузка без события</th><th>Погрузка после сканирования</th><th>Начислено без события</th><th>После сканирования</th></tr></thead>
+            <tbody id="live-cost-rows"></tbody></table>
+          </div>
+          <p id="live-finance-scope" class="live-note"></p>
+          <p id="live-annual" class="live-year"></p>
+        </div>
+        <div class="live-report-links"><a href="live_economics/drivers.html" target="_blank" rel="noopener">Таблица драйверов и годовой расчёт ↗</a><a href="#shift">Все смены и вклад МТС →</a></div>
+      </article>
+      <article class="card live-journal"><div class="eyebrow">ТСД → Odoo → MQTT → диспетчер</div><h2>Журнал подтверждений</h2>
+        <ol id="live-event-list"><li>Нет полученных событий.</li></ol>
+      </article>
+    </section>
+    <section id="dispatch" class="page" aria-labelledby="dispatch-title">
+      <div class="intro"><div class="kicker"><span class="dot-red"></span> Конкурс МТС · модельная смена</div>
+        <h1 id="dispatch-title">Диспетчерская</h1>
+        <p>На примере склада полимеров СИБУРа. Две машины претендуют на одни ворота. Выберите источник прогноза и проверьте, как меняется очерёдность погрузки.</p>
+        <a class="shift-link" href="#shift">Посмотреть всю очередь за смену <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="tools card" id="controls">
+        <div class="field"><label for="episode">Назначение в смене</label>
+          <div class="select-group"><button id="prev" class="step" aria-label="Предыдущее назначение">‹</button><select id="episode"></select><button id="next" class="step" aria-label="Следующее назначение">›</button></div>
+        </div>
+        <fieldset class="field"><legend>Данные о прибытии</legend><div class="segmented">
+          <label><input type="radio" name="mode" value="base" checked><span>Без геосигнала</span></label>
+          <label><input type="radio" name="mode" value="geo"><span>С геосигналом</span></label>
+        </div></fieldset>
+        <button id="shift-play" class="button secondary"><span class="icon" aria-hidden="true">↻</span><span id="shift-label">Повторить смену</span></button>
+      </div>
+      <div class="dispatch-grid">
+        <article class="card plan" aria-labelledby="plan-title">
+          <div class="card-head"><div><div class="eyebrow">Пост погрузки</div><h2 id="plan-title">Схема подачи</h2></div><div id="map-clock" class="clock">00:00</div></div>
+          <div class="yard" role="img" aria-label="Две машины направляются к одним воротам погрузки.">
+            <div class="yard-label">ЗОНА ПОДАЧИ</div><div class="yard-label right">СКЛАД</div>
+            <div class="yard-lane upper"></div><div class="yard-lane lower"></div><div class="joint"></div>
+            <div class="dock"><div class="dock-door"></div><span>ВОРОТА 01</span></div>
+            <div id="truck0" class="truck a"><i></i><b>А</b></div><div id="truck1" class="truck b"><i></i><b>Б</b></div>
+            <div class="yard-scale"><span class="sample a"></span>Машина А<span class="sample b"></span>Машина Б</div>
+          </div>
+          <div class="player">
+            <div class="player-head"><button id="episode-play" class="button primary"><span class="play-icon" aria-hidden="true"></span><span id="play-label">Показать эпизод</span></button><button id="finish" class="text-btn">К итогу <span aria-hidden="true">→</span></button></div>
+            <label class="sr" for="seek">Время в эпизоде</label><input id="seek" type="range" min="0" max="1" value="0" step="1">
+            <div class="range-caption"><span>Решение <b>00:00</b></span><span>Окончание <b id="end-label">по ходу повтора</b></span></div>
+          </div>
+        </article>
+        <article class="card decision" aria-labelledby="decision-title">
+          <div class="eyebrow">Решение диспетчера</div><h2 id="decision-title">Порядок подачи</h2>
+          <div class="order" id="order"></div><p id="reason"></p>
+          <div class="availability"><div class="eyebrow">Когда доступны груз и машина</div><div id="availability"></div></div>
+          <div class="decision-result"><div class="eyebrow">Среднее ожидание машины</div><strong id="metric">После повтора</strong><small id="metric-note">От прибытия машины до начала её погрузки</small><div id="pair-compare" class="pair-compare" hidden></div></div>
+          <div id="shift-result" class="shift-result" hidden></div>
+        </article>
+      </div>
+      <div class="details-grid">
+        <article class="card vehicles"><div class="card-head"><div><div class="eyebrow">На момент решения</div><h2>Заказы и машины</h2></div></div>
+          <div id="vehicles"></div>
+        </article>
+        <article class="card journal"><div class="card-head"><div><div class="eyebrow">Воспроизведение</div><h2>Журнал событий</h2></div></div><ol id="events"></ol></article>
+      </div>
+      <p class="footnote">Время отсчитывается от решения для каждой пары. Расположение машин на схеме условное. Складские события взяты из модели приёмки, транспорт воспроизводится имитацией.</p>
+      <div id="announcer" class="sr" aria-live="polite"></div>
+    </section>
+    <section id="shift" class="page" aria-labelledby="gate-title" hidden>
+      <div class="intro gate-intro"><div class="kicker"><span class="dot-red"></span> Конкурс МТС · модель отгрузки</div>
+        <h1 id="gate-title">Смена у ворот</h1>
+        <p>Одна машина задержалась в дороге, для другой ещё собирают груз. Как это скажется на следующих рейсах? Включайте модули и сравнивайте одну смену с исходным расписанием.</p>
+        <a class="shift-link" href="#live">Открыть показ со сканированием паллеты <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="error" id="gate-error" role="alert" hidden>Данные смены недоступны. Откройте автономную версию или распакуйте весь комплект.</p>
+      <div id="gate-content" hidden>
+        <div class="gate-config card">
+          <div class="gate-head"><div><div class="eyebrow">Рабочее место диспетчера</div><h2>Что получает диспетчер</h2></div>
+            <div class="gate-selectors"><label class="gate-preset">Нагрузка <select id="gate-load"></select></label><label class="gate-preset">Комплект <select id="gate-preset"><option value="0">Исходная смена</option><option value="7">Три модуля без геосигнала</option><option value="15" selected>Все модули с геосигналом</option><option value="custom" disabled>Свой набор</option></select></label></div>
+          </div>
+          <fieldset id="gate-modules" class="gate-modules"><legend class="sr">Добавить или убрать модуль</legend></fieldset>
+          <details id="gate-advanced" class="gate-advanced">
+            <summary>Расширенные настройки</summary>
+            <p class="gate-explanation">Рейсы за смену задают плотность очереди. Годовой поток для расчёта в рублях можно указать отдельно.</p>
+            <p id="gate-advanced-status" role="status" aria-live="polite"></p>
+            <a id="gate-advanced-host" href="http://127.0.0.1:18185/?advanced=1#shift" hidden>Открыть настройки локального стенда →</a>
+            <button type="button" class="text-btn" id="gate-advanced-retry" hidden>Повторить подключение</button>
+            <form id="gate-advanced-form" novalidate hidden>
+              <fieldset id="gate-engine-inputs"><legend class="sr">Вводные пользовательской смены</legend></fieldset>
+              <div class="gate-advanced-actions">
+                <button type="submit" class="button primary" id="gate-advanced-run">Рассчитать свою смену</button>
+                <button type="button" class="text-btn" id="gate-advanced-reset">Вернуть готовый сценарий</button>
+              </div>
+            </form>
+          </details>
+        </div>
+        <div class="gate-layout">
+          <article class="card gate-plot"><div class="gate-head"><div><div class="eyebrow">Непрерывная очередь · машины</div><h2>Перед воротами</h2></div><div id="gate-clock" class="clock">08:00</div></div>
+            <div class="gate-chart"><canvas id="gate-chart" role="img" aria-label="Длина очереди в выбранном и исходном вариантах с начала смены"></canvas></div>
+            <div class="gate-legend"><span><i></i>Выбранный набор</span><span><i></i>Исходная смена</span></div>
+            <div class="gate-playback"><button type="button" class="button primary" id="gate-play">Повторить смену</button><button type="button" class="text-btn" id="gate-finish">К концу смены →</button></div>
+            <label class="sr" for="gate-seek">Время в смене</label><input id="gate-seek" type="range" min="0" max="1" value="0" step="1">
+            <div class="gate-ticks"><span id="gate-open"></span><span id="gate-end"></span></div>
+          </article>
+          <article class="gate-now card"><div class="eyebrow">На выбранный момент</div><h2>У ворот</h2>
+            <div class="gate-big"><strong id="gate-count"></strong><span>машин ждут погрузку</span></div>
+            <dl><div><dt>На погрузке</dt><dd id="gate-loading"></dd></div><div><dt>Завершено рейсов</dt><dd id="gate-closed"></dd></div><div><dt>Срочных подач заказано</dt><dd id="gate-urgent"></dd></div></dl>
+            <button type="button" class="text-btn gate-jump" id="gate-incident" hidden></button>
+            <p id="gate-day-note"></p>
+          </article>
+        </div>
+        <details class="card gate-log"><summary>Журнал рейсов <span id="gate-event-count"></span></summary><p>Показаны события до выбранного времени, свежие сверху. Передвиньте ползунок для разбора другого момента.</p><div class="gate-event-scroll"><ol id="gate-log"></ol></div></details>
+        <article class="card gate-outcome">
+          <div class="gate-head"><div><div class="eyebrow">Один пост погрузки · год</div><h2>Эффект для СИБУРа</h2></div><label class="gate-preset">Нагрузка <select id="gate-fin-load"></select></label></div>
+          <p id="gate-analyse-note" class="gate-explanation"></p>
+          <div class="gate-fin-cards" id="gate-fin-cards"></div>
+          <div class="gate-best"><p class="gate-explanation" id="gate-best-note"></p><button class="text-btn" type="button" id="gate-best">Выбрать этот набор ↑</button></div>
+          <div class="gate-table-scroll"><table><caption class="sr">Показатели на сопоставимых сменах</caption><thead><tr><th>В среднем за смену</th><th>Исходная смена</th><th>Три модуля<br>без геосигнала</th><th>Все модули<br>с геосигналом</th><th>Выбранный<br>набор</th></tr></thead><tbody id="gate-compare"></tbody></table></div>
+          <p class="gate-explanation" id="gate-contract"></p>
+        </article>
+        <article class="card gate-detention" id="gate-detention" hidden>
+          <div class="gate-head"><div><div class="eyebrow">Перевозчик и заказчик</div><h2>Сколько стоит простой машины?</h2></div>
+            <div class="gate-selectors"><label class="gate-preset">Основание расчёта <select id="gate-price-profile"></select></label>
+              <label class="gate-preset" id="gate-capture-label" hidden>Доля СИБУРа <select id="gate-capture"></select></label></div></div>
+          <p class="gate-explanation" id="gate-price-rule"></p>
+          <div class="gate-table-scroll"><table><caption class="sr">Влияние простоя на годовые расходы и операционный эффект</caption>
+            <thead id="gate-price-head"></thead><tbody id="gate-price-rows"></tbody></table></div>
+          <p class="gate-explanation" id="gate-price-scope"></p>
+          <div class="downloads" data-published-downloads><a download href="shift/results/detention.csv">Расчёты простоя по всем сочетаниям · CSV</a></div>
+        </article>
+        <article class="card gate-attribution"><div class="eyebrow">Вклад в годовой результат</div><h2>За счёт чего меняются расходы</h2>
+          <p class="gate-explanation">Сравниваем все 16 сочетаний модулей на одних рейсах. Вклад по Шепли усредняет эффект от включения модуля на разных этапах внедрения. Вклад геосигнала поверх трёх уже работающих модулей отдельно показан выше.</p>
+          <div class="gate-table-scroll"><table><caption class="sr">Распределение валового эффекта между модулями</caption><thead><tr><th>Модуль</th><th>Валовый эффект,<br>млн ₽/год</th><th>95% интервал,<br>млн ₽/год</th></tr></thead><tbody id="gate-contribution"></tbody></table></div>
+          <div class="downloads" data-published-downloads><a href="shift/report.html">Условия расчёта и результаты смен</a><a href="shift/modules.html">Что реализовано и что подключить</a><a download href="shift/results/coalitions.csv">Все сочетания · CSV</a><a download href="shift/results/attribution.csv">Вклад модулей · CSV</a><a download href="shift/results/sensitivity.csv">Проверка допущений · CSV</a></div>
+          <div class="downloads" id="gate-custom-downloads" hidden><a id="gate-custom-json" download="моя-смена.json">Вводные и результаты своей смены · JSON</a><a id="gate-custom-csv" download="сравнение-своей-смены.csv">Сравнение 16 наборов · CSV</a><a href="shift/modules.html">Описание модулей</a></div>
+        </article>
+      </div>
+    </section>
+    <section id="research" class="page" aria-labelledby="research-title" hidden>
+      <div class="intro"><div class="kicker"><span class="dot-red"></span> Метод и результаты</div><h1 id="research-title">Два эксперимента</h1><p>Первый проверяет, насколько складское событие уточняет прогноз. Второй показывает, когда сведения о транспорте меняют решение у ворот.</p></div>
+      <article class="card report"><div class="report-header"><span class="section-num">01</span><div><h2>Когда разместят последнюю паллету?</h2><p id="split"></p></div></div>
+        <p>Прогноз выдаётся в момент выпуска последней паллеты. Базовый ориентир учитывает размер поставки. Второй ориентир добавляет число паллет, которые ещё предстоит разместить. Ошибка ниже, когда прогноз ближе к модельному факту.</p>
+        <div class="table-wrap"><table><caption class="sr">Ошибка прогноза по сценариям, секунды</caption><thead><tr><th>Складской сценарий</th><th>По размеру, с</th><th>Со статусом, с</th><th>Выигрыш, с</th><th>95% интервал, с</th></tr></thead><tbody id="forecast-results"></tbody></table></div>
+        <p id="forecast-finding" class="finding"></p>
+      </article>
+      <article class="card report"><div class="report-header"><span class="section-num">02</span><div><h2>Когда помогает геосигнал?</h2><p id="sample-count"></p></div></div>
+        <p>В каждой паре сравниваем одинаковые грузы, машины и право поменять очерёдность. Разница показывает вклад своевременного уточнения при заданной точности. Положительное число означает уменьшение ожидания.</p>
+        <div class="table-wrap"><table><caption class="sr">Ценность уточнения о движении транспорта</caption><thead><tr><th>Устаревшие прогнозы</th><th>Уточнение вовремя</th><th>Перестановка разрешена</th><th>Решение изменилось</th><th>Выигрыш на машину, с</th></tr></thead><tbody id="geo-results"></tbody></table></div>
+        <p class="finding" id="geo-finding"></p>
+      </article>
+      <article class="card report"><h2>Проверить расчёт</h2><p>В исходном комплекте повторный запуск строит таблицы из складских архивов. Для самостоятельной проверки здесь можно сохранить результаты.</p><div class="downloads"><a download href="research/results/forecast_holdout.csv">Ошибки прогнозов · CSV</a><a download href="research/results/dispatch_pairs.csv">Назначения пар · CSV</a><a download href="research/results/summary.json">Сводка и смена · JSON</a><a href="research/method.html">Методика воспроизведения</a></div></article>
+    </section>
+    <section id="project" class="page" aria-labelledby="project-title" hidden>
+      <div class="intro"><div class="kicker"><span class="dot-red"></span> Проект для конкурса МТС</div><h1 id="project-title">От паллеты до ворот</h1><p>Площадка выпускает вспенивающийся полистирол (ПСВ). Чтобы отгрузить его покупателю, складу нужны готовая партия, машина и свободные ворота в один и тот же момент.</p></div>
+      <div class="project-grid">
+        <article class="card report"><div class="eyebrow">Действующий процесс · As-is</div><h2>Что видит диспетчер</h2><p>На предприятии продукцию фасуют, принимают, размещают и резервируют под заказы. Диспетчер назначает подачу машины по складским статусам, транспортному прогнозу и согласованному окну. Готовность груза может зависеть от последней паллеты, разрешения службы качества или документов.</p><p>СИБУР уже использует планирование окон и транспортный мониторинг. На конкурсном стенде воспроизводится упрощённое правило выбора первой машины.</p></article>
+        <article class="card report"><div class="eyebrow">Предлагаемое решение · To-be</div><h2>Что меняется при выборе</h2><p>Двойник сопоставляет складскую готовность и ожидаемое прибытие двух машин. Если альтернативный заказ будет доступен достаточно рано и перевозчик допускает перестановку, диспетчер получает новый порядок подачи.</p><p>Окончательное решение принимает человек. Качество партии, резерв, согласие перевозчика и допуск машины проверяются отдельно.</p></article>
+        <article class="card report"><div class="eyebrow">Технологии</div><h2>Что уже собрано</h2><p>Модель P01–P25 описывает путь паллеты от фасовки до подтверждения размещения и закрытия поставки. В локальном показе приёмщик сканирует паллету на ТСД, Odoo проводит подтверждение, а MQTT доставляет его диспетчеру. С каждой новой записью обновляется готовность заказа. <a href="#live">Открыть показ</a></p><p>В пилоте можно получать производственные события из доступной системы площадки, включая ZIIoT после проверки доступа, статусы запасов из SAP и сведения о движении из действующего мониторинга или «МТС Транспорт».</p></article>
+        <article class="card report"><div class="eyebrow">Предложение МТС для СИБУРа</div><h2>Что проверит пилот</h2><p>На одном посту МТС подключает транспортные события и измеряет, успевают ли они к моменту вызова. СИБУР проверяет ожидание обеих машин, соблюдение окон и реальные доплаты. Если штатный канал даёт те же сведения вовремя, дополнительная выгода от дублирования сигнала равна нулю.</p><p>Денежный результат определяют оплаченные простои, доплаты и договорный тариф за вычетом затрат. Минуты модельного ожидания сами по себе не подтверждают экономию.</p></article>
+      </div>
+      <article class="card report"><h2>Ограничения испытания</h2><ul><li>Пары заявок составлены по модельным складским дням. Внутри пары моделируется один пост. Движение и разрешение на смену порядка заданы сценарно.</li><li>Время размещения P20 описывает готовность последней необходимой паллеты. На предприятии отдельно проверяются резерв, документы, разрешение качества и совместимость груза с воротами.</li><li>Промышленное подключение к SAP, ZIIoT и API МТС требует согласования. Доступность API, покрытие сети и фактическую скорость доставки событий проверяют на площадке.</li></ul><p><a href="project.html">Открыть полное описание проекта и методику</a></p></article>
+    </section>
+    <footer><span>Конкурсный прототип · Sychikov Vladimir</span><a href="#project">О проекте</a></footer>
+  </main>
+</body>
+</html>

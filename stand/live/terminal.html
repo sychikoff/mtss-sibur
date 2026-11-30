@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ТСД · Комплектация у ворот</title><link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Inter;src:url('/assets/Inter.ttf')}*{box-sizing:border-box}body{margin:0;background:#f3f5f2;color:#142626;font:16px/1.5 Inter,system-ui,sans-serif}
+header{background:#172425;color:white;padding:13px max(16px,calc((100vw - 600px)/2));font-size:14px;font-weight:650}main{max-width:620px;margin:5vh auto;padding:0 16px}
+.card{background:white;border:1px solid #d5dfd9;padding:clamp(20px,4vw,36px);border-radius:14px}h1{font-size:clamp(27px,6vw,35px);line-height:1.04;letter-spacing:-.03em;margin:0 0 16px}p{margin:10px 0;color:#526360}label{display:block;font-weight:640;margin-top:20px}input{width:100%;margin:7px 0 8px;padding:12px;border:1px solid #658777;border-radius:6px;font:18px monospace}
+button{font:inherit;font-weight:650;color:white;background:#19453e;border:0;padding:12px 18px;border-radius:6px;cursor:pointer}button:disabled{opacity:.5}output{display:block;padding:12px 14px;background:#eff5e6;border-left:3px solid #6c8c42;margin:16px 0;overflow-wrap:anywhere}output.error{background:#fff0eb;border-color:#bc4c35}code{font:15px monospace;overflow-wrap:anywhere}a{color:#165b57}details{font-size:14px;padding-top:12px;border-top:1px solid #d5dfd9}summary{cursor:pointer}strong{color:#233632}
+</style></head>
+<body><header>Склад ПСВ · Терминал комплектации</header><main><section class="card">
+<h1>Подтвердить паллету на отгрузке</h1>
+<p id="context">Проверяем активную складскую сессию.</p>
+<form id="scan"><label for="barcode">Код паллеты</label>
+<input id="barcode" autofocus required autocomplete="off" inputmode="numeric" maxlength="64" aria-describedby="hint" spellcheck="false">
+<p id="hint">Сканер в режиме клавиатуры передаёт код и Enter. Можно ввести 18 цифр с этикетки вручную.</p>
+<button id="submit" disabled>Подтвердить в Odoo</button></form>
+<output id="result" aria-live="polite">Ожидаем связь с диспетчерской.</output>
+<details><summary>Реквизиты для штатного ТСД Odoo</summary>
+<p>Серия <code id="run">…</code><br>Этикетка последней паллеты <code id="expected">…</code><br>Зарезервированный адрес <code id="address">…</code></p>
+<p>В штатном ТСД откройте документ по серии и коду паллеты. Скопируйте или отсканируйте зарезервированный адрес в поле подтверждения размещения. Диспетчерская получит то же складское событие.</p>
+<a href="http://127.0.0.1:18186/wms/tsd" target="_blank" rel="noopener">Открыть штатный ТСД Odoo</a></details>
+<p><a href="/#live">Открыть диспетчерскую</a></p></section></main>
+<script>
+const $ = id => document.getElementById(id);
+let pinned = new URLSearchParams(location.search).get("run_id"), busy = false, previous = "";
+function feedback(message, error=false){$("result").textContent=message;$("result").className=error?"error":"";}
+function readSSCC(raw){
+  const value=raw.trim().replace(/^\]C1/,"");
+  const match=/^(?:(?:\(00\)|00))?(\d{18})$/.exec(value);
+  if(!match)return null;
+  const digits=Array.from(match[1],Number);
+  const sum=digits.reduce((total,digit,i)=>total+digit*(i%2===0?3:1),0);
+  return sum%10===0?match[1]:null;
+}
+async function refresh(){
+  try{
+    const state=await (await fetch("/api/live/state",{cache:"no-store"})).json();
+    if(!pinned && state.run_id){pinned=state.run_id;history.replaceState(null,"","?run_id="+encodeURIComponent(pinned));}
+    if(!state.run_id || state.run_id!==pinned){
+      $("submit").disabled=true;
+      $("context").textContent=state.run_id?"Этот ТСД относится к предыдущей сессии.":"Сначала запустите сессию в диспетчерской.";
+      feedback("Откройте ТСД из действующей диспетчерской.",true);return;
+    }
+    const order=state.orders.find(o=>o.id==="A");
+    $("run").textContent=pinned;$("expected").textContent=state.scan_barcode;$("address").textContent=state.reserved_address;
+    $("context").textContent="Заказ А · подтверждено "+order.confirmed+" из "+order.required+" паллет.";
+    $("submit").disabled=busy || !state.bridge.odoo_connected;
+    if(!previous)feedback(state.bridge.healthy?"ТСД готов. Отсканируйте паллету в зоне комплектации.":"Ожидаем восстановление обмена.");
+  }catch{ $("submit").disabled=true;feedback("Нет связи с локальным стендом.",true); }
+}
+$("scan").onsubmit=async e=>{
+  e.preventDefault();if(busy || $("submit").disabled)return;
+  const sscc=readSSCC($("barcode").value);
+  if(!sscc){
+    previous="invalid";feedback("Проверьте SSCC. Нужны 18 цифр с верной контрольной цифрой либо этикетка GS1 с кодом (00).",true);
+    $("barcode").select();return;
+  }
+  busy=true;$("submit").disabled=true;previous="sending";
+  feedback("Odoo проверяет резерв и складское перемещение.");
+  try{
+    const req=await fetch("/api/live/scan",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({run_id:pinned,barcode:sscc})});
+    const r=await req.json();
+    if(!req.ok){
+      const hints={unknown_pallet:"Эта паллета отсутствует в текущей сессии.",stale_session:"Сессия устарела. Откройте ТСД из текущей диспетчерской.",
+        invalid_barcode:"Ожидается 18-значный код.",pallet_blocked:"Проверьте качество, приёмку и резерв адреса.",odoo_unavailable:"Odoo временно недоступен. Повторите скан."};
+      feedback(hints[r.status]||"Не удалось подтвердить паллету.",true);
+    }else{
+      feedback((r.status==="duplicate"?"Паллета уже подтверждена.":"Паллета подтверждена.")+" Перемещение Odoo №"+r.picking_id+
+        (r.projected?". Событие получено диспетчерской через MQTT.":". Передача в диспетчерскую ожидает связи MQTT."));
+      $("barcode").select();
+    }
+  }catch{feedback("Ответ не получен. Повторное сканирование проверит то же перемещение.",true);}
+  finally{busy=false;await refresh();$("barcode").focus();}
+};
+refresh();setInterval(refresh,2000);
+</script></body></html>

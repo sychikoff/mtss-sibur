@@ -1,0 +1,11 @@
+{
+  "id": "MTS-PALLET-01",
+  "decisionMinute": 600,
+  "loadingMinute": 12,
+  "manualConfirmMinute": 620,
+  "trucks": {
+    "A": {"arrivalMinute": 500, "slotMinute": 500, "physicalReadyMinute": 600},
+    "B": {"arrivalMinute": 608, "slotMinute": 608, "physicalReadyMinute": 590}
+  },
+  "assumptions": "Сценарий показа на одной свободной рампе. Обе подачи допустимы. У груза A разрешение качества уже получено. Момент на виртуальных часах фиксирован, секунды подключения и сканирования фиксируются отдельно. При равной прогнозной готовности приоритет у более раннего окна."
+}

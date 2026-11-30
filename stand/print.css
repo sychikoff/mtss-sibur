@@ -1,0 +1,30 @@
+:root { color-scheme:light; font:16px/1.55 "Segoe UI", Arial, sans-serif; color:#19242c; background:#edf0ef; }
+* { box-sizing:border-box }
+body { margin:0 }
+main { margin:32px auto; max-width:900px; background:#fff; padding:46px clamp(20px,7vw,72px); border:1px solid #dfe3e4 }
+header { border-bottom:3px solid #d8273a; padding-bottom:12px; color:#58616b; font-size:.8rem; font-weight:650; display:flex; gap:1rem; justify-content:space-between }
+h1 { font-size:clamp(2rem,4.6vw,3.8rem); max-width:18ch; line-height:1.04; letter-spacing:-.043em; margin:.64em 0 .45em }
+h2 { font-size:1.45rem; line-height:1.2; margin:1.7em 0 .6em; color:#152e3b }
+p { margin:0 0 .85em }
+strong { font-weight:650 }
+table { border-collapse:collapse; width:100%; table-layout:fixed; margin:1rem 0 1.2rem; font-size:.92em; line-height:1.42; overflow-wrap:anywhere }
+th,td { text-align:left; vertical-align:top; border-bottom:1px solid #cdd7db; padding:10px 12px }
+th { background:#e9eff1; font-weight:650; color:#193746 }
+th:first-child:not(:nth-last-child(2)) { width:20% }
+td:first-child { font-weight:600 }
+a { color:#006273; text-underline-offset:2px }
+code { font-size:.92em }
+@page { size:A4; margin:15mm 16mm 18mm }
+@media print {
+ :root { background:white; font-size:9.6pt; line-height:1.4 }
+ main { margin:0; max-width:none; padding:0; border:0 }
+ h1 { font-size:31pt; margin-top:12pt }
+ h2 { font-size:16pt; margin-top:17pt; break-after:avoid }
+ h2:nth-of-type(4),h2:nth-of-type(5),h2:nth-of-type(7) { break-before:page; margin-top:0 }
+ p:has(>a[href="index.html"]) { display:none }
+ p { orphans:2; widows:2 }
+ th,td { padding:5pt 6pt }
+ thead { display:table-header-group }
+ tr { break-inside:avoid }
+ header,th { print-color-adjust:exact; -webkit-print-color-adjust:exact }
+}

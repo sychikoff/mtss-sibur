@@ -1,0 +1,72 @@
+name: mts-dispatch-live
+x-odoo: &app
+  image: odoo:19.0@sha256:49c9d2a9935f07f15e2404ce8649a84c4f0d4e70a880f7209ad27a19ab415f77
+  environment:
+    HOST: db
+    USER: odoo
+    PASSWORD: ${DB_PASSWORD:?}
+    TSD_PASSWORD: ${TSD_PASSWORD:?}
+    GATEWAY_PASSWORD: ${GATEWAY_PASSWORD:?}
+    QUALITY_PASSWORD: ${QUALITY_PASSWORD:?}
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+  volumes:
+    - odoo:/var/lib/odoo
+    - ./odoo_addons:/mnt/extra-addons:ro
+    - ./base/odoo.conf:/etc/odoo/odoo.conf:ro
+    - ./base/scripts:/live/base:ro
+    - ./init.sh:/live/init.sh:ro
+services:
+  db:
+    image: postgres:16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      POSTGRES_DB: postgres
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "odoo", "-d", "postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 90
+  init:
+    <<: *app
+    command: [bash, /live/init.sh]
+    depends_on:
+      db: {condition: service_healthy}
+  odoo:
+    <<: *app
+    command: [odoo, "-d", mts_dispatch, "--db-filter=^mts_dispatch$", "--no-database-list", "--max-cron-threads=0"]
+    ports: ["127.0.0.1:18186:8069"]
+    depends_on:
+      init: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8069/web/health', timeout=2).read()"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+  broker:
+    image: eclipse-mosquitto:2@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4
+    volumes:
+      - ./base/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - broker:/mosquitto/data
+  dispatch:
+    build: {context: ./base, target: gateway}
+    command: [python, "-B", /app/live/server.py]
+    environment:
+      ODOO_URL: http://odoo:8069
+      TSD_PASSWORD: ${TSD_PASSWORD:?}
+      GATEWAY_PASSWORD: ${GATEWAY_PASSWORD:?}
+      MQTT_HOST: broker
+      PYTHONUNBUFFERED: 1
+    volumes:
+      - ..:/app:ro
+      - projection:/state
+    ports: ["127.0.0.1:18185:8185"]
+    depends_on:
+      odoo: {condition: service_healthy}
+      broker: {condition: service_started}
+volumes:
+  pg:
+  odoo:
+  broker:
+  projection:

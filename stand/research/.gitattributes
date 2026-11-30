@@ -1,0 +1,4 @@
+inputs/archive/*.csv -text
+results/*.json text eol=lf
+results/*.js text eol=lf
+results/*.csv text eol=lf

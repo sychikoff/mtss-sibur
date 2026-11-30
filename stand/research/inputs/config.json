@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "archives": {
+    "duration": {
+      "name": "Время приёмки по 2287 поставкам.csv",
+      "sha256": "46bc95dc3e1436e4d31b5118af5f87d7938f126cca8a0b377d09304d218c47a6",
+      "source": "writing/Финальная оценка Ex/Время приёмки по 2287 поставкам.csv"
+    },
+    "status": {
+      "name": "Выпуск паллет и работа склада по 2287 поставкам.csv",
+      "sha256": "416059875970e5866f1daf228169c9acd15c8409f397b0f364b7ced81c5bbe20",
+      "source": "writing/Финальная оценка Ex/Выпуск паллет и работа склада по 2287 поставкам.csv"
+    },
+    "times": {
+      "name": "all_cases.csv",
+      "sha256": "615aa586532b8f1f0e6d962730ea26fe9d7e658872a60d31a0bcf4b7bf2ee7de",
+      "source": "deployment_pilots/full_s1_l2/results/all_cases.csv"
+    }
+  },
+  "forecast": {
+    "trainDays": 20,
+    "minimumCellCount": 10,
+    "bootstrapDraws": 5000,
+    "bootstrapSeed": 4091
+  },
+  "dispatch": {
+    "variant": "v5",
+    "repeats": 30,
+    "firstSeed": 74100,
+    "bootstrapSeed": 946,
+    "loadingS": 720,
+    "switchThresholdS": 120,
+    "minArrivalS": 60,
+    "plannedTravelRangeS": [180, 840],
+    "knownDeviationRangeS": [-360, 360],
+    "unobservedDeviationRangeS": [-120, 120],
+    "geoNoiseRangeS": [-60, 60],
+    "main": [0.2, 1, 0.7],
+    "sensitivity": [[0, 1, 0.7], [0.1, 1, 0.7], [0.2, 0, 0.7], [0.2, 0.5, 0.7], [0.2, 1, 0.7], [0.5, 1, 0.7], [0.2, 1, 0]]
+  }
+}

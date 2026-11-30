@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Расчёт и множители · Склад ПСВ</title>
+<style>
+:root{font:16px/1.48 "Segoe UI",Arial,sans-serif;color:#14282a;background:#edf2ee}*{box-sizing:border-box}body{margin:0}header{background:#152c2c;color:white}header>div,main{max-width:1160px;margin:auto;padding:20px 4vw}main{padding-top:30px;padding-bottom:72px}h1{font-size:clamp(28px,5vw,50px);letter-spacing:-.04em;margin:0 0 10px}h2{font-size:clamp(22px,3vw,30px);margin:26px 0 8px;line-height:1.16}p{margin:8px 0}article{background:white;border:1px solid #d5dfd9;padding:16px 20px;margin-top:12px;border-radius:8px}article>h2{margin-top:5px}label,caption,strong{font-weight:650}select,input,button{font:inherit}button,select{background:white;color:#193936;border:1px solid #aebfb7;border-radius:5px;padding:7px 10px}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #547da3}.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;vertical-align:top;padding:9px 7px;border-bottom:1px solid #dce5df}th{background:#f0f4ef}td.money{font-variant-numeric:tabular-nums;white-space:nowrap}input{width:103px;padding:4px 5px;border:1px solid #adbfb6;border-radius:4px;background:#fcfdf9;color:inherit;font-variant-numeric:tabular-nums}a{color:#196755}small{display:block;color:#54665f}details{margin-top:10px}summary{cursor:pointer;font-weight:650;padding:8px 0;color:#265445}.warn{color:#962b1c}th [role=button]{color:inherit}@media(max-width:650px){article{padding:10px}th,td{padding:7px 5px}.scroll table{min-width:540px}}
+</style></head>
+<body><header><div>Склад ПСВ · конкурсный прототип МТС</div></header>
+<main><h1>Драйверы и множители</h1>
+<p>Проверьте две оценки: эффект сканирования последней паллеты конкретного заказа и годовую экономику всех четырёх модулей. Для сбора замечаний можно изменить любой множитель и сохранить таблицу. Все поля действуют только в этом окне.</p>
+<div class="actions"><label for="load">Нагрузка </label><select id="load"><option value="site">12 рейсов за смену</option><option value="base">32 рейса за смену</option><option value="peak">44 рейса за смену</option></select><button id="reset" type="button">Вернуть исходные значения</button><button id="save" type="button">Скачать текущие множители · CSV</button></div>
+<p class="warn" id="error" role="status"></p>
+<article><h2>Последняя паллета и вызов машины</h2>
+<p id="moment"></p><div class="scroll"><table><thead><tr><th>За год для выбранного потока</th><th>Значение</th></tr></thead><tbody id="scan-results"></tbody></table></div>
+<p>Это сценарный расчёт самостоятельной связки «готовность груза + окна». Вместе считаются две машины в каждой непересекающейся паре. Для указанной доли пар принят тот же результат, что в показанном эпизоде. Для прочих пар денежная разница принята равной нулю. Замена этой гипотезы требует хронометража и реестра претензий.</p>
+<p>Пятилетний результат рассчитан без дисконтирования. Каждый год повторяются те же объём рейсов, доля подходящих случаев, тариф и стоимость сопровождения. Подключение оплачивается один раз. Выберите долю для проверки чувствительности.</p>
+<div class="actions"><button id="low" type="button">5% таких пар</button><button id="high" type="button">25% таких пар</button><button id="five-year" type="button">35% таких пар</button></div></article>
+<article><h2>Полный комплект за год</h2><p id="shift-desc"></p>
+<div class="scroll"><table><thead><tr><th>Результат при текущих параметрах</th><th>Все четыре модуля</th><th>Вклад геосигнала поверх трёх модулей</th></tr></thead><tbody id="shift-results"></tbody></table></div>
+<p>Эта оценка берёт частоты событий из исследования общей очереди. В базовом договорном расчёте полных суток сверх нормы по изученным сменам не возникло. Строка по стоимости часов предполагает подтверждённую скидку или сокращение реально закупленных часов. При неизменных ставках перевозки доля возврата равна 0%. Экономика отдельного показательного скана не прибавляется к результату смен.</p></article>
+<h2>Какие значения можно уточнить</h2><p>Поля частот полной смены обновляются при выборе нагрузки. Остальные введённые значения сохраняются при переключении. Красная сумма означает дополнительные расходы заказчика.</p>
+<div id="inputs"></div><noscript>Для расчёта включите JavaScript в браузере.</noscript>
+</main><script>/* $INPUTS */</script><script>/* $CALC */</script><script>
+"use strict";
+const econ=globalThis.MTS_LIVE_ECON;
+const src=globalThis.MTS_LIVE_INPUTS;
+const el=id=>document.getElementById(id);
+let overrides={};
+const number=(n,d=0)=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:d}).format(n);
+const rub=n=>number(n,2)+" ₽";
+const signed=n=>n>0?"+"+rub(n):rub(n);
+const fields=new Map();
+function dom(tag,parent,text){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;parent.append(node);return node;}
+function cells(body,label,values){const row=dom("tr",body);dom("td",row,label);for(const v of values){const td=dom("td",row,v);td.className="money"+(String(v).startsWith("-")?" warn":"");}}
+function init(){
+  const groups=new Map();
+  for(const field of econ.fields){
+    if(!groups.has(field.group)){
+      const box=dom("article",el("inputs"));dom("h2",box,field.group);
+      const scroll=dom("div",box);scroll.className="scroll";const table=dom("table",scroll);const head=dom("tr",dom("thead",table));
+      for(const s of ["Параметр","Значение","Единица","Основание и способ проверки"])dom("th",head,s);
+      groups.set(field.group,dom("tbody",table));
+    }
+    const row=dom("tr",groups.get(field.group)),label=dom("label",dom("td",row),field.label);
+    label.htmlFor="input-"+field.id;
+    const input=dom("input",dom("td",row));input.id=label.htmlFor;input.type="number";input.step="any";input.min=String(field.min);
+    if(field.max!==null)input.max=String(field.max);
+    dom("td",row,field.unit);const note=dom("td",row);dom("b",note,field.status);dom("small",note,field.check);
+    if(field.source){const a=dom("a",note,"Источник");a.href=field.source;a.target="_blank";a.rel="noopener noreferrer";}
+    input.addEventListener("input",()=>{overrides[field.id]=input.valueAsNumber;refresh(false);});
+    fields.set(field.id,input);
+  }
+}
+function refresh(sync=true){
+  try{
+    const x=econ.evaluate(overrides,el("load").value),a=x.annual;el("error").textContent="";
+    if(sync){for(const [id,input] of fields)input.value=String(Number(x.parameters[id].toPrecision(12)));}
+    const ids=x=>x.order.map(k=>k==="A"?"А":"Б").join(" → ");
+    el("moment").textContent="Без немедленного подтверждения: "+ids(x.before)+". После события: "+ids(x.after)+". Реестр считает "+number(x.waitSavedMin,2)+" машино-минут разницы. По общим условиям Перми экономия на счёте "+rub(x.permSavedRub)+", по выбранному рыночному тарифу "+rub(x.marketSavedRub)+". Это условие показа, а не наблюдение на площадке.";
+    const rows=el("scan-results");rows.replaceChildren();
+    for(const [label,v] of [
+      ["Рейсов / непересекающихся пар",number(a.trips,1)+" / "+number(a.pairCount)],
+      ["Допустимых пар × доля таких случаев",number(a.eligiblePairs,2)+" × "+number(x.parameters.eventPct,2)+"% = "+number(a.affectedPairs,2)],
+      ["Избежанные счета по рыночному тарифу",rub(a.marketGrossRub)],
+      ["Сопровождение связки / однократное подключение",rub(a.annualRecurringRub)+" / "+rub(a.annualInitialRub)],
+      ["Рыночный тариф, результат после сопровождения",signed(a.marketNetRub)],
+      ["Рыночный тариф, первый год после подключения",signed(a.marketYearOneRub)],
+      ["Рыночный тариф, за 5 лет после подключения, без дисконтирования",signed(a.marketFiveYearRub)],
+      ["Срок возврата расходов на подключение при равномерном эффекте",a.marketPaybackYears===null?"Ежегодный операционный результат не покрывает запуск":number(a.marketPaybackYears,2)+" года"],
+      ["Условия Перми, результат связки только по предотвращённым претензиям",signed(a.permNetRub)],
+      ["Вместо претензий: передача стоимости времени заказчику, после сопровождения",signed(a.capacityNetRub)],
+      ["Порог положительного операционного результата по рыночным счетам",a.minPositiveEvents===null?"Порог недостижим":number(a.minPositiveEvents)+" случаев/год"],
+      ["Порог положительного результата за 5 лет, включая запуск",a.minFiveYearEvents===null || a.eligiblePairs<a.minFiveYearEvents?"Порог недостижим в выбранном потоке":number(a.minFiveYearEvents)+" случаев/год, минимум "+number(100*a.minFiveYearEvents/a.eligiblePairs,2)+"% допустимых пар"]
+    ])cells(rows,label,[v]);
+    el("shift-desc").textContent="По умолчанию использованы парные результаты 1 024 модельных смен на нагрузку. Денежные строки пересчитаны на "+number(a.trips,1)+" применимых рейсов/год. При замене частот своими значениями это сценарий пользователя.";
+    const shift=el("shift-results");shift.replaceChildren();
+    for(const [label,key,kind] of [
+      ["Срочных замен предотвращено","urgentAvoided","count"],["Дополнительных плановых замен","plannedAdded","count"],
+      ["Экономия на заменах после взаиморасчётов","grossRub","rub"],["Ежегодная эксплуатация","fee","rub"],
+      ["Подключение в первый год","initial","rub"],["Операционный результат","netPermRub","signed"],
+      ["Первый год с подключением","yearOneRub","signed"],["Сокращение очереди, машино-ч в год","hours","count"],
+      ["Операционный результат с передачей стоимости часов","netCapacityRub","signed"]
+    ])cells(shift,label,[x.full,x.geo].map(o=>kind==="count"?number(o[key],2):kind==="rub"?rub(o[key]):signed(o[key])));
+    return x;
+  }catch(err){
+    el("error").textContent="Проверьте поле «"+err.message+"».";
+    el("scan-results").replaceChildren();el("shift-results").replaceChildren();el("moment").textContent="";return null;
+  }
+}
+el("load").addEventListener("change",()=>{for(const key of Object.keys(src.loads.site))delete overrides[key];refresh();});
+el("reset").addEventListener("click",()=>{overrides={};el("load").value="site";refresh();});
+for(const [id,n] of [["low",5],["high",25],["five-year",35]])el(id).addEventListener("click",()=>{overrides.eventPct=n;refresh();});
+el("save").addEventListener("click",()=>{
+  const x=refresh(false);if(!x)return;
+  const grid=[["Группа","Параметр","Значение","Единица","Статус / основание","Что проверить","Источник","Ключ"]];
+  for(const f of econ.fields)grid.push([f.group,f.label,String(Number(x.parameters[f.id].toPrecision(12))).replace(".",","),f.unit,f.status,f.check,f.source,f.id]);
+  const csv=grid.map(row=>row.map(v=>'"'+v.replace(/"/g,'""')+'"').join(";")).join("\r\n")+"\r\n";
+  const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download="Множители-"+el("load").value+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+});
+init();refresh();
+</script></body></html>
