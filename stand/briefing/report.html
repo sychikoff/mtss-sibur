@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Диспетчеризация отгрузки ПСВ • Отчёт о конкурсном прототипе</title>
+<style>
+@font-face{font-family:Inter;src:url(../assets/Inter.ttf) format("truetype");font-weight:100 900;font-display:swap}
+@page{size:A4;margin:0}*{box-sizing:border-box}html{background:#e8edeb}body{margin:0;color:#17302e;font:10.3pt/1.43 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums}p,h1,h2,h3{margin:0}p+p{margin-top:2.2mm}a{color:#006657;text-decoration-line:underline;text-underline-offset:2px;text-decoration-thickness:.7px}b,strong{font-weight:680}
+.page{width:210mm;height:296.6mm;background:white;padding:13mm 16mm 18mm;margin:4mm auto;position:relative;page-break-after:always;counter-increment:pg}.page:last-child{page-break-after:auto}
+.mast,footer{display:flex;justify-content:space-between;align-items:center;font-size:8.6pt;color:#46605b}.mast{padding-bottom:3.4mm;border-bottom:1px solid #9faeaa}.mast b{letter-spacing:.045em;font-size:8.3pt;text-transform:uppercase}.mast span{text-align:right}footer{position:absolute;left:16mm;right:16mm;bottom:9mm;border-top:1px solid #b5c3be;padding-top:2.5mm;font-size:8.1pt}footer:after{content:counter(pg) " / 8";font-weight:650}
+h1,h2{font-size:27pt;line-height:1.04;font-weight:690;letter-spacing:-.043em;margin:8mm 0 3mm;color:#123932}h1{font-size:31pt}h3{font-size:14pt;line-height:1.2;letter-spacing:-.022em;color:#103e37;margin:6.4mm 0 2.3mm}p.intro{font-size:12.1pt;line-height:1.4;margin-bottom:5mm;color:#3e5650}.small,.refs{font-size:9pt;line-height:1.41;color:#405751}.refs{margin-top:4mm}.refs a+a:before{content:none}.refs a{white-space:normal}.textline{margin:1.8mm 0}.grid2,.grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm}.grid3{grid-template-columns:repeat(3,minmax(0,1fr));gap:3mm}
+.metric{background:#eff6f2;border-top:2px solid #177d6a;padding:3.5mm}.metric strong{display:block;color:#115e50;font-size:19.1pt;line-height:1.2;letter-spacing:-.035em;margin-bottom:1mm}.metric span{display:block;font-size:9pt;line-height:1.35}.hero{background:#10594d;color:white;padding:7mm;margin:5.5mm 0 4mm;border-radius:1mm}.hero strong{display:block;font-weight:650;letter-spacing:-.06em;font-size:43pt;line-height:1.06}.hero span{display:block;margin-top:1mm;font-size:12pt}.box{padding:3mm 4mm;background:#eef5f1;border-left:3px solid #27856b;margin:4mm 0}.box b{color:#164d40}.box.warm{background:#fbf4e9;border-color:#bc7e34}.line{background:#f0f4f2;margin:3mm 0;padding:3mm 4mm;border-radius:1mm}table{width:100%;border-collapse:collapse;font-size:9.55pt;line-height:1.32;margin:2.4mm 0 0}th,td{padding:2.05mm 2mm;vertical-align:top;border-bottom:.65px solid #ccd7d1}th{font-size:8.45pt;font-weight:660;background:#e8f1ec;color:#204a40;text-align:left}th:first-child,td:first-child{padding-left:2mm}table.numeric :is(td,th):not(:first-child){text-align:right}tr.total td{background:#e6f3eb;border-bottom-color:#94b9a2;color:#144a3a;font-weight:690}.compact th,.compact td{padding-top:1.5mm;padding-bottom:1.5mm}.stack>div{border-top:1px solid #c9d8d0;padding:2.4mm 0}.stack>div:last-child{padding-bottom:0}.tag{display:inline-block;font-size:8.5pt;letter-spacing:.05em;text-transform:uppercase;color:#296251;font-weight:700}.refslist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3.5mm 6mm}.refslist p{margin:0;border-top:1px solid #cbd9d0;padding-top:2.1mm}.refslist b{display:block;font-size:10pt}.refslist a{font-size:9.3pt}.formula{font-size:13pt;line-height:1.35;letter-spacing:-.022em;color:#195a48;font-weight:640}code{font:8.6pt/1.3 Consolas,monospace;overflow-wrap:anywhere;color:#314942}strong.pos{color:#006348}.muted{color:#46615a}
+@media print{html{background:#fff}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.page{margin:0}}@media screen and (max-width:810px){.page{width:100%;height:auto;min-height:100vh;padding:6vw 5vw 16vw;margin:0 0 3mm}footer{left:5vw;right:5vw}.grid3{gap:1.5mm}.metric{padding:2mm}.metric strong{font-size:16pt}}
+@media print{*{font-variant-ligatures:none!important;font-variant-numeric:normal!important;font-feature-settings:"calt" 0,"case" 0,"tnum" 0,"liga" 0!important}}
+</style></head><body>
+<section class="page">
+<div class="mast"><b>Отчёт о конкурсном прототипе</b><span>МТС · СИБУР · 30.11.2026</span></div>
+<h1>Цифровой двойник<br>отгрузки полимеров</h1>
+<p class="intro">Решение для диспетчера ворот склада ПСВ. Оно показывает, какой груз готов, какую машину вызвать и когда дешевле заказать резерв.</p>
+<div class="hero"><strong>101,99 млн ₽</strong><span>расчётный годовой эффект для СИБУРа после сопровождения</span></div>
+<div class="grid3"><div class="metric"><strong>89,59 млн ₽</strong><span>первый год с разовым подключением всех постов</span></div><div class="metric"><strong>2,32 млн ₽</strong><span>вклад геосигнала МТС внутри годового результата</span></div><div class="metric"><strong>37,70 мин</strong><span>меньше ожидание одной машины в пиковой смене</span></div></div>
+<h3>Какой процесс меняется</h3>
+<p>Пока оператор вручную сверяет заказ у ворот, машины за ним ждут. Если перевозчик поздно сообщает об опоздании, диспетчер вынужден искать срочную замену. Двойник связывает последнее складское подтверждение с расписанием рампы, прогнозом прибытия и доступным резервом.</p>
+<h3>За какой объём получена сумма</h3>
+<p>В расчёте 20 сопоставимых постов с отдельными очередями. Каждый пост проводит 250 смен по 44 рейса. Это 220&nbsp;000 уникальных рейсов в год. В модели заказчик возвращает через условия перевозки 25% стоимости высвобождённых машино-часов. Пермский склад задаёт исходный процесс, годовая сумма относится ко всей расчётной сети.</p>
+<div class="box"><b>Результат исследования.</b> Прототип воспроизводит скан последней паллеты и очередь до конца смены. Денежная оценка получена имитацией. Для её подтверждения нужны журналы ворот и расчёты с перевозчиками.</div>
+<p class="refs"><a href="https://sychikoff.github.io/mtss-sibur/stand/#simulation">Открыть диспетчерскую</a> · <a href="https://sychikoff.github.io/mtss-sibur/stand/#network">Проверить годовой расчёт</a> · <a href="https://sychikoff.github.io/mtss-sibur/stand/#implementation">Посмотреть проект внедрения</a></p>
+<footer>Sychikov Vladimir · Эксперимент по диспетчеризации отгрузки</footer></section>
+<section class="page">
+<div class="mast"><b>Процесс отгрузки</b><span>Груз → машина → ворота</span></div>
+<h2>Что меняется в работе смены</h2>
+<p class="intro">Один пост обслуживает по одной машине. Модель меняет момент, когда диспетчер узнаёт о готовности груза или опоздании, и доступные ему действия.</p>
+<table><thead><tr><th style="width:19%">Решение</th><th style="width:38%">Исходный процесс</th><th>Процесс с двойником</th></tr></thead><tbody>
+<tr><td><b>1. Готовность груза</b></td><td>Склад подтверждает комплектность вручную. После въезда оператор сверяет груз и документы. На сверку в модели уходит 4–8 мин.</td><td>ТСД передаёт код последней паллеты. Система проверяет состав заказа и допуск качества; диспетчер видит комплектность. На проверку у ворот остаётся 1–3 мин.</td></tr>
+<tr><td><b>2. Окно рампы</b></td><td>Диспетчер держит забронированное окно. Если груз или машина опаздывает, следующие машины могут стоять.</td><td>Сервис предлагает переставить готовую машину, когда оба окна допускают обмен и прогноз показывает выигрыш. Жёсткая бронь сохраняется в пределах допуска.</td></tr>
+<tr><td><b>3. Резерв перевозчика</b></td><td>После опоздания диспетчер ищет срочную подачу и оплачивает надбавку по условиям договора.</td><td>При риске срыва диспетчер раньше заказывает доступную замену. Подтверждённая подача оплачивается и тогда, когда прогноз опоздания оказался ошибочным.</td></tr>
+<tr><td><b>4. Геосигнал МТС</b></td><td>Диспетчер опирается на последнее сообщение перевозчика и его ожидаемое время прибытия.</td><td>Если прогноз устарел, дополнительное наблюдение уточняет прибытие. Диспетчер пересматривает окно или заказ резерва. При свежем исходном прогнозе остаётся прежнее решение.</td></tr>
+</tbody></table>
+<h3>Что входит в поставку</h3>
+<p>Рабочее место диспетчера объединяет заказ, рейс, окно, пост и время события. В комплекте есть имитация смены, живой складской стенд, журнал решений и расчёт годового эффекта. Физическая погрузка в обоих процессах занимает 10–14 минут.</p>
+<div class="box"><b>Интеграция на предприятии.</b> SAP остаётся источником складского учёта. Возможность получить события выпуска из ZIIoT проверяет владелец системы. МТС и перевозчик согласуют доступ к наблюдениям по конкретным рейсам. В прототипе Odoo обслуживает тестовый склад, геосигнал воспроизводит модель. Выпуск партии разрешает служба качества.</div>
+<p class="refs"><a href="https://sychikoff.github.io/mtss-sibur/stand/shift/modules.html">Модули и готовность к внедрению</a> · <a href="https://sibur.digital/198-sibur-i-tsifrovaya-industrialnaya-platforma-sozdadut-rossiyskuyu-mes">СИБУР о MES на базе ZIIoT</a> · <a href="https://transport.mts.ru/support/api">API «МТС Транспорт»</a></p>
+<footer>Sychikov Vladimir · Исходный и целевой процессы</footer></section>
+<section class="page">
+<div class="mast"><b>Живой опыт</b><span>Проверка складского события</span></div>
+<h2>Последняя паллета меняет вызов к воротам</h2>
+<p class="intro">На экране диспетчера два заказа. У А подтверждены две паллеты из трёх, у Б одна из одной. Ближайшая свободная рампа открывается в 10:00; оба окна допускают обмен.</p>
+<table><thead><tr><th style="width:29%">Действие на показе</th><th>Что происходит в стенде</th></tr></thead><tbody>
+<tr><td><b>Открыть смену</b></td><td>Машина А приехала в 08:20, её груз физически готов в 10:00. Машина Б ожидается в 10:08. Пока нет подтверждения последней паллеты А, диспетчерская выбирает Б.</td></tr>
+<tr><td><b>Считать код паллеты</b></td><td>Оператор вводит или сканирует 18-значный SSCC в браузерном ТСД. Odoo проводит складское перемещение и сохраняет событие для отправки.</td></tr>
+<tr><td><b>Увидеть вызов А</b></td><td>После записи перемещения событие через MQTT достигает диспетчерской. Счётчик А меняется с 2/3 на 3/3. При наличии допуска качества к воротам вызывается А. В журнале остаётся идентификатор перемещения.</td></tr>
+</tbody></table>
+<h3>Как меняется очередь на виртуальных часах</h3>
+<table><thead><tr><th>Режим</th><th>Первая погрузка</th><th>Вторая погрузка</th><th>Пребывание А / Б</th></tr></thead><tbody>
+<tr><td>Ручное подтверждение А в 10:20</td><td>Б, 10:08–10:20</td><td>А, 10:20–10:32</td><td>132 / 12 мин</td></tr>
+<tr class="total"><td>Скан А в 10:00</td><td>А, 10:00–10:12</td><td>Б, 10:12–10:24</td><td>112 / 16 мин</td></tr></tbody></table>
+<p class="small" style="margin-top:2mm">А выигрывает 20 минут, Б ждёт на 4 минуты дольше. Суммарно освобождаются 16 машино-минут. Условный тариф 2&nbsp;475 ₽/ч свыше двух часов даёт 495 ₽ для этой пары. В сетевом расчёте на странице 6 применяется другой механизм оплаты.</p>
+<h3>Повторный скан и сбой связи</h3>
+<p>Проверка использует тестовую базу Odoo и брокер MQTT. Она сопоставляет событие с одним складским перемещением при повторном вводе кода. При отключении брокера склад сохраняет запись. После восстановления связи событие доставляется и диспетчерская обновляет заказ. Условия транспорта и часы эпизода задаёт сценарий.</p>
+<div class="box small"><b>До эксперимента с очередью.</b> На 766 отложенных складских поставках сравнили прогноз момента размещения паллеты (P20). Во всех трёх модельных сценариях 95%-й интервал снижения средней абсолютной ошибки включал ноль. На 11&nbsp;400 изолированных парах машин геопрогноз сократил среднее ожидание на 6,21 секунды на машину. В годовую сумму вошли только результаты сквозной очереди. <a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/research/results/summary.json">Результаты обоих сравнений</a></div>
+<p class="refs"><a href="https://sychikoff.github.io/mtss-sibur/stand/show.html">Инструкция показа на двух экранах</a> · <a href="https://github.com/sychikoff/mtss-sibur/releases/latest">Локальный комплект Windows и Docker</a> · <a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/live_economics/episode.json">Часы и исходные условия</a> · <a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/qa/live-backend-smoke.py">Проверка MQTT и повторных сканов</a></p>
+<footer>Sychikov Vladimir · Состояние заказа и решение диспетчера</footer></section>
+<section class="page">
+<div class="mast"><b>Имитационный эксперимент</b><span>Общая очередь одной рампы</span></div>
+<h2>Что получилось за смену</h2>
+<p class="intro">Для каждой нагрузки сгенерированы 1&nbsp;024 независимые смены. Каждая смена проходит во всех 16 комбинациях четырёх модулей с теми же машинами, грузами, задержками и доступностью замены.</p>
+<table class="numeric compact"><thead><tr><th>Рейсов / режим</th><th>Ожидание,<br>мин/рейс</th><th>P95 ожидания,<br>мин</th><th>Опоздавших<br>выездов</th><th>Срочных<br>подач</th><th>После 20:00,<br>мин</th></tr></thead><tbody>
+<tr><td>12 · исходный</td><td>6,14</td><td>21,39</td><td>1,47</td><td>0,46</td><td>2,37</td></tr><tr><td>12 · без гео¹</td><td>3,80</td><td>16,11</td><td>1,01</td><td>0,21</td><td>1,87</td></tr><tr class="total"><td>12 · полный</td><td>3,81</td><td>16,13</td><td>0,95</td><td>0,14</td><td>1,87</td></tr>
+<tr><td>32 · исходный</td><td>10,73</td><td>29,74</td><td>5,30</td><td>1,32</td><td>16,74</td></tr><tr><td>32 · без гео¹</td><td>5,31</td><td>18,85</td><td>2,93</td><td>0,57</td><td>9,43</td></tr><tr class="total"><td>32 · полный</td><td>5,26</td><td>18,75</td><td>2,74</td><td>0,41</td><td>9,07</td></tr>
+<tr><td>44 · исходный</td><td>47,45</td><td>89,68</td><td>34,91</td><td>1,26</td><td>92,67</td></tr><tr><td>44 · без гео¹</td><td>9,89</td><td>27,28</td><td>4,93</td><td>0,81</td><td>19,08</td></tr><tr class="total"><td>44 · полный</td><td>9,75</td><td>26,95</td><td>4,64</td><td>0,59</td><td>18,61</td></tr></tbody></table>
+<p class="small" style="margin-top:2mm">¹ Работают готовность, окна и резерв. В таблице средние по сменам. P95 - среднее внутрисменных 95-х процентилей. Выезд считается поздним после времени окна плюс 45 мин. Срочные подачи и опоздания указаны на смену.</p>
+<h3>Почему пик так чувствителен к сверке</h3>
+<p>Когда очередь почти непрерывна, каждая минута у рампы задерживает несколько следующих машин. В контрольном прогоне полному комплекту вернули исходные 4–8 мин сверки. Ожидание поднялось до 45,28 мин/рейс. Из исходного выигрыша 37,70 мин осталось 2,17 мин. Хронометраж именно у ворот определяет достоверность масштабирования.</p>
+<div class="box"><b>Что происходит после 20:00.</b> Окна назначены с 08:00 до 20:00. Пост обслуживает машины до последнего выезда. На пике исходная смена выходит за график 1&nbsp;024 раза из 1&nbsp;024, с полным комплектом - 954 раза. P95 задержки закрытия падает со 116,13 до 64,57 минуты. Для жёсткого закрытия ворот потребуется модель переноса очереди на следующий день.</div>
+<p class="refs"><a href="https://sychikoff.github.io/mtss-sibur/stand/?advanced=1#shift">Задать свой поток</a> · <a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/results/coalitions.csv">Таблица всех комбинаций</a> · <a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/results/process_sensitivity.csv">Контроль длительности сверки</a></p>
+<footer>Sychikov Vladimir · Три нагрузки и 16 сочетаний модулей</footer></section>
+<section class="page">
+<div class="mast"><b>Разбор вклада</b><span>20 постов · 220&nbsp;000 рейсов в год</span></div>
+<h2>Сколько даёт каждый модуль</h2>
+<p class="intro">Подключаем модули в том порядке, в котором их увидит диспетчер. В каждой строке показано изменение годового результата СИБУРа за вычетом сопровождения добавленного модуля.</p>
+<table class="numeric"><thead><tr><th>Добавляемая функция</th><th>Подключение<br>тыс. ₽/пост</th><th>Сопровождение<br>тыс. ₽/пост в год</th><th>Прирост сети<br>млн ₽/год</th><th>Средний вклад¹<br>млн ₽/год</th></tr></thead><tbody>
+<tr><td>Готовность и сверка</td><td>240</td><td>120</td><td>+80,526</td><td>+85,442</td></tr>
+<tr><td>Управление окнами</td><td>120</td><td>90</td><td>−1,744</td><td>−1,765</td></tr>
+<tr><td>Ранний заказ резерва</td><td>80</td><td>60</td><td>+20,893</td><td>+18,708</td></tr>
+<tr><td>Геосигнал МТС</td><td>180</td><td>120</td><td>+2,316</td><td>−0,395</td></tr>
+<tr class="total"><td>Полный комплект</td><td>620</td><td>390</td><td>+101,990</td><td>+101,990</td></tr></tbody></table>
+<p class="small" style="margin-top:2mm">¹ Значение Шепли - среднее прибавки модуля по всем 24 порядкам подключения. Взаимодействия распределены между четырьмя функциями. Стоимости - проектная смета. Итог рассчитан до округления строк.</p>
+<h3>Как МТС может показать свой вклад</h3>
+<p>Запустить одинаковые рейсы дважды. В первом режиме работают три функции, во втором к ним добавляется геосигнал. В 20% случаев базовый прогноз перевозчика устарел; доступность дополнительного канала в модели - 90%. Уточнение по рейсу позволяет заказать резерв до опоздания.</p>
+<div class="grid2" style="margin:3mm 0"><div class="metric"><strong>+4,716 млн ₽</strong><span>валовой эффект сигнала. Включает 1&nbsp;084 предотвращённые срочные и 1&nbsp;445 дополнительных плановых подач в год</span></div><div class="metric"><strong>+2,316 млн ₽</strong><span>после 2,400 млн ₽ ежегодного сопровождения. С разовым подключением за 3,600 млн ₽ первый год даёт −1,284 млн ₽</span></div></div>
+<p>Сигнал выгоден поверх работающего резерва. Когда сигнал включают первым или возможности действия ограничены, оплаченная информация может ничего не изменить. Этим объясняется разница между приростом гео в работающей системе и средним вкладом во всех конфигурациях.</p>
+<div class="box"><b>Какой состав сравнить в пилоте.</b> Готовность, резерв и геосигнал вместе дают максимальный денежный эффект среди 16 составов - 103,73 млн ₽/год. Эффект полного комплекта - 101,99 млн ₽. Для решения об отдельном модуле окон стоит проверить цену управления окнами и пользу соблюдения клиентских обязательств.</div>
+<p class="refs"><a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/network-case.json">Денежный результат 16 конфигураций</a> · <a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/config.json">Ставки и допущения</a> · <a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/results/controls.csv">Проверки геосигнала при нулевом покрытии и свежем прогнозе</a></p>
+<footer>Sychikov Vladimir · Прирост модулей и их взаимодействия</footer></section>
+<section class="page">
+<div class="mast"><b>Экономика для СИБУРа</b><span>Полный год работы сети</span></div>
+<h2>Переход от минут к деньгам</h2>
+<p class="intro">Уникальный рейс учитывается один раз, даже при смене окна. За год сеть проводит 20 × 250 × 44 = 220&nbsp;000 рейсов, или 5&nbsp;000 смен.</p>
+<table><thead><tr><th style="width:29%">Статья</th><th>Количество × цена × доля заказчика</th><th style="width:20%;text-align:right">млн ₽</th></tr></thead><tbody>
+<tr><td>Сокращение затрат на транспортное время</td><td>138&nbsp;231,8 высвобождённого машино-часа × 2&nbsp;950 ₽/ч × 25% возврата через тариф или оплату часов</td><td align="right">+101,946</td></tr>
+<tr><td>Предотвращённые срочные замены</td><td>3&nbsp;339,8 подачи × 12&nbsp;000 ₽ надбавки × 50% расходов за счёт СИБУРа</td><td align="right">+20,039</td></tr>
+<tr><td>Дополнительные плановые замены</td><td>8&nbsp;129,9 подачи × 3&nbsp;000 ₽ надбавки × те же 50%</td><td align="right">−12,195</td></tr>
+<tr><td>Валовой эффект</td><td>Стоимость времени плюс изменение затрат на подачу</td><td align="right"><b>109,790</b></td></tr>
+<tr><td>Сопровождение</td><td>20 постов × 390&nbsp;000 ₽/год</td><td align="right">−7,800</td></tr>
+<tr class="total"><td>Полный год</td><td>После затрат на сопровождение</td><td align="right">101,990</td></tr>
+<tr><td>Разовое подключение</td><td>20 постов × 620&nbsp;000 ₽</td><td align="right">−12,400</td></tr>
+<tr class="total"><td>Первый год</td><td>При работе всех постов полный год с момента запуска</td><td align="right">89,590</td></tr></tbody></table>
+<h3>Какие расходы действительно уменьшаются</h3>
+<div class="line"><p class="formula">Эффект за год = стоимость возвращённых часов + сэкономленные надбавки − сопровождение</p><p class="small">Возвращённые часы в рублях = (ожидание исходное − целевое) / 60 × уникальные рейсы × ₽/ч × доля возврата. Сэкономленные надбавки = доля расходов заказчика × (предотвращённые срочные × цена срочной − дополнительные плановые × цена плановой).</p></div>
+<p>Сокращение ожидания даёт 138&nbsp;231,8 машино-часа в год по неокруглённой разнице времени. Их транспортная стоимость - 407,784 млн ₽. Лишь 25% этой суммы заложены как экономия заказчика. Пермский перевозчик публикует диапазон 2&nbsp;400–3&nbsp;500 ₽/ч для 20-тонной машины при оплате наличными без НДС. Середина диапазона и доля возврата требуют проверки по договорам СИБУРа.</p>
+<p>В денежный результат входят только время транспорта, надбавки за замену и расходы на модули. Экономию по ФОТ, штрафы за простой и повторную оплату тех же часов расчёт исключает. Снижение затрат СИБУРа и коммерческая маржа МТС - разные показатели. Для расчёта маржи нужны выручка и собственная себестоимость МТС.</p>
+<p class="refs"><a href="https://2625777.ru/price">Пермский ориентир стоимости часа</a> · <a href="https://sibur.ru/upload/iblock/f53/l085z3j6hwk7trz1rfn7n6ibcndsj647.docx">Условия автомобильных перевозок СИБУРа</a> · <a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/network-report.md">Полный сетевой расчёт и допущения</a></p>
+<footer>Sychikov Vladimir · Денежный эффект после расходов</footer></section>
+<section class="page">
+<div class="mast"><b>Устойчивость оценки</b><span>Нагрузка · условия договора · геосигнал</span></div>
+<h2>Когда сеть даёт 100 млн ₽</h2>
+<p class="intro">Две величины определяют результат: сколько плотных смен проходит за год и какую часть стоимости высвобождённых часов возвращает договор с перевозчиком.</p>
+<h3>1. Плотность смены</h3>
+<table class="numeric compact"><thead><tr><th>Рейсов / смену</th><th>Рейсов в год<br>на 20 постах</th><th>Полный комплект,<br>млн ₽/год</th><th>В том числе гео,<br>млн ₽/год</th></tr></thead><tbody>
+<tr><td>12</td><td>60&nbsp;000</td><td>0,254</td><td>−1,055</td></tr>
+<tr><td>32</td><td>160&nbsp;000</td><td>21,446</td><td>1,064</td></tr>
+<tr class="total"><td>44</td><td>220&nbsp;000</td><td>101,990</td><td>2,316</td></tr></tbody></table>
+<h3>2. Доля выгоды, которая остаётся у СИБУРа</h3>
+<p class="small">Тот же поток 220&nbsp;000 рейсов. Годовой результат сети, млн ₽.</p>
+<div style="display:grid;grid-template-columns:12% 1fr 16%;gap:1.55mm 3mm;align-items:center;margin:3mm 0;font-size:9.5pt">
+<span>0%</span><div style="background:#edf1ee;height:2.7mm"><div style="width:1px;height:100%;background:#a6b1a9"></div></div><b>0,044</b>
+<span>10%</span><div style="background:#edf1ee;height:2.7mm"><div style="width:33.36%;height:100%;background:#98bfb0"></div></div><b>40,823</b>
+<span>20%</span><div style="background:#edf1ee;height:2.7mm"><div style="width:66.68%;height:100%;background:#66a78e"></div></div><b>81,601</b>
+<b>25%</b><div style="background:#edf1ee;height:2.7mm"><div style="width:83.34%;height:100%;background:#0b7056"></div></div><b>101,990</b>
+<span>30%</span><div style="background:#edf1ee;height:2.7mm"><div style="width:100%;height:100%;background:#459c7d"></div></div><b>122,379</b></div>
+<div class="box"><b>Порог 100 млн ₽.</b> Нужны 20 постов при расчётной нагрузке. Для тех же 20 постов требуется хотя бы 216&nbsp;013 уникальных рейсов при той же плотности смен и возврате 25%. При 220&nbsp;000 рейсов минимальный возврат - 24,512%. СИБУР сообщает более чем о 300&nbsp;000 грузов, ежегодно отправляемых автотранспортом. Сопоставимость одной отправки одному рейсу и наличие 20 подходящих постов проверяются по журналам.</div>
+<h3>Насколько велика неопределённость</h3>
+<p>Парный 95%-й интервал среднего годового результата сети составляет 99,968–104,013 млн ₽, для добавления геосигнала - 1,644–2,987 млн ₽. Интервал отражает разброс синтетических смен. При переносе оценки на сеть границы масштабируются тем же множителем. Ошибка выбора тарифа, числа постов или доли плотных смен в интервал не входит.</p>
+<p class="refs"><a href="https://www.sibur.ru/ru/ai/">Официальная статистика автогрузов СИБУРа</a> · <a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/network-config.json">Параметры охвата</a> · <a href="https://sychikoff.github.io/mtss-sibur/stand/#network">Пересчитать сеть</a></p>
+<footer>Sychikov Vladimir · Границы переноса расчёта на сеть</footer></section>
+<section class="page">
+<div class="mast"><b>Пилот и воспроизведение</b><span>Материалы для МТС и СИБУРа</span></div>
+<h2>Как проверить результат на посту</h2>
+<p class="intro">Для первого пилота нужен загруженный пост, где перевозчики готовы передать наблюдения по рейсам и раскрыть порядок оплаты ожидания и замен.</p>
+<div class="stack">
+<div><b>1. Восстановить исходную смену.</b> По номеру рейса связать заказ, паллеты, окно, пост, фактическое прибытие, начало и конец сверки и погрузки. Сверить уникальный годовой поток, распределение плотности смен, режим после 20:00 и счета перевозчиков. Сопоставить строки журнала с ответственной сменой.</div>
+<div><b>2. Подключить события.</b> СИБУР согласует сведения из SAP и доступные теги ZIIoT. МТС с перевозчиком фиксируют источник геонаблюдения, время его получения и покрытие. Проверить доставку при повторах и потере связи. При отсутствии разрешения качества груз остаётся заблокированным.</div>
+<div><b>3. Проиграть две политики на одном потоке.</b> Сначала выдавать рекомендации в теневом режиме. Сравнить штатный прогноз и прогноз с геосигналом на тех же рейсах. Затем отработать согласованные смены с оператором. Учитывать жёсткие окна, доступный резерв и причину отказа от рекомендации.</div>
+<div><b>4. Решить, какие посты подключать.</b> Сверить среднее и P95 ожидания, доплаты за резерв, счета за транспорт и затраты на подключение. Пересчитать сеть с фактической долей возврата. Для геосигнала при расчётной нагрузке предельная годовая цена - 235&nbsp;784 ₽/пост до разовых затрат.</div></div>
+<h3>Материалы для самостоятельной проверки</h3>
+<div class="refslist">
+<p><b>Демонстрация</b><a href="https://sychikoff.github.io/mtss-sibur/stand/#simulation">Имитация и рабочее место</a> · <a href="https://sychikoff.github.io/mtss-sibur/stand/show.html">Сценарий показа</a> · <a href="https://sychikoff.github.io/mtss-sibur/demo/MTS-SIBUR-Presentation.pdf">Презентация в PDF</a></p>
+<p><b>Процесс и ограничения</b><a href="https://www.sibur.ru/upload/tmp/example/46a/503pgq3movfwwrhodhavjdb946nchiqw.docx">ТЗ по складу ПСВ, раздел 4.1</a> · <a href="https://sychikoff.github.io/mtss-sibur/stand/#implementation">Схема внедрения и роли</a></p>
+<p><b>Расчёт смены</b><a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/engine.py">Алгоритм очереди</a> · <a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/results/replications.csv">Парные прогоны, CSV</a> · <a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/results/example_trips.csv">Журнал отдельных рейсов</a></p>
+<p><b>Воспроизведение</b><a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/README.md">Запуск и проверка модели</a> · <a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/research/README.md">Исходный складской прогноз</a> · <a href="https://github.com/sychikoff/mtss-sibur/releases/latest">Готовый комплект</a></p></div>
+<div class="line small">Для сверки сетевой экономики из каталога <code>stand</code> выполняются <code>python -B shift/run.py --check</code>, <code>python -B shift/network_model.py --check</code> и <code>node shift/network-case.cjs --check</code>. Последняя команда сверяет результат, доступный на экране демонстрации.</div>
+<footer>Sychikov Vladimir · Конкурсный проект для МТС</footer></section>
+</body></html>

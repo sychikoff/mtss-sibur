@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Цифровой двойник отгрузки ПСВ для СИБУРа</title>
+<meta name="author" content="Sychikov Vladimir">
+<style>
+@font-face{font-family:Inter;src:url(../assets/Inter.ttf) format("truetype");font-weight:100 900;font-display:block}
+*{box-sizing:border-box}
+:root{--ink:#172e32;--muted:#506866;--teal:#086956;--bg:#f4f4ed;--line:#c8d3c9;--lime:#d8f493;--dark:#123432;--pale:#e2edde;--rust:#994d2b}
+html,body{margin:0;color:var(--ink);font:22px/1.35 Inter,Arial,sans-serif}
+.slide{width:1280px;height:720px;padding:38px 58px 66px;background:var(--bg);position:relative;overflow:hidden;break-after:page}
+.slide:last-child{break-after:auto}
+.dark{background:var(--dark);color:#f4f6ed}
+.kicker{font-size:15px;font-weight:700;letter-spacing:1.55px;text-transform:uppercase;display:flex;align-items:center;gap:12px;color:var(--teal)}
+.kicker:before{content:"";width:31px;height:4px;background:currentColor}
+.dark .kicker{color:var(--lime)}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-weight:640}
+h1{font-size:73px;line-height:1.01;letter-spacing:-3.8px}
+h2{font-size:48px;line-height:1.09;letter-spacing:-1.9px;margin:17px 0 15px}
+h3{font-size:24px;line-height:1.19;letter-spacing:-.7px}
+.lede{font-size:23px;line-height:1.38;color:var(--muted);max-width:1075px}
+.tiny,.muted{color:var(--muted)}.tiny{font-size:16px;line-height:1.42}
+footer{position:absolute;bottom:23px;left:58px;right:58px;border-top:1px solid var(--line);padding-top:10px;font-size:15px;display:flex;align-items:center;gap:25px;line-height:1.3;color:var(--muted)}
+footer .pno{margin-left:auto;font-variant-numeric:tabular-nums}a{color:var(--teal);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.dark footer{border-color:#496b60;color:#d4e4d6}.dark a{color:var(--lime)}
+.covergrid{display:grid;grid-template-columns:1.15fr .85fr;gap:38px;align-items:center;height:529px}
+.covergrid .lede{color:#d3e2d4;margin:25px 0 28px;max-width:610px}
+.by{font-size:18px;color:#d3e2d4}
+.runboard{background:#1b4540;border:1px solid #456b5e;border-radius:20px;padding:27px 28px}
+.runboard .cap{color:#d1dfd0;font-size:17px}
+.rline{display:grid;grid-template-columns:63px 1fr;gap:15px;align-items:baseline;color:#ecf0e2;padding:19px 0;border-bottom:1px solid #456b5e;font-size:19px}
+.rline:last-child{border-bottom:0;padding-bottom:3px}.rline b{font-size:26px;font-variant-numeric:tabular-nums;color:var(--lime)}
+.module-layout{display:grid;grid-template-columns:365px 1fr;gap:36px;margin-top:27px}
+.result{height:352px;padding:26px 26px;background:var(--dark);color:#f3f6eb;border-radius:14px}
+.big{font-size:72px;line-height:.98;font-weight:660;letter-spacing:-4px;color:var(--lime)}
+.result .unit{font-size:28px;letter-spacing:-.7px;margin:7px 0 16px}
+.result .detail{font-size:18px;line-height:1.42;color:#deead6}
+.rows{display:flex;flex-direction:column}
+.module{display:grid;grid-template-columns:1fr 114px;align-items:center;gap:12px;border-top:1px solid var(--line);padding:8px 0}
+.module h3{font-size:23px}
+.module p{font-size:18px;color:var(--muted);margin-top:4px;line-height:1.30}
+.value{font-size:27px;letter-spacing:-1px;font-weight:625;color:var(--teal);text-align:right;font-variant-numeric:tabular-nums}
+.value.down{color:var(--rust)}
+.caption{font-size:16px;color:var(--muted);margin-top:14px;line-height:1.4}
+.flow{margin-top:20px}
+.flowhead{font-size:16px;letter-spacing:.8px;font-weight:700;color:var(--teal);text-transform:uppercase;margin-bottom:9px}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.stage{position:relative;border-top:2px solid #91a59a;padding:9px 14px 4px 0;min-height:96px}
+.stage:not(:last-child):after{content:"→";position:absolute;right:-11px;top:-16px;font-size:24px;background:var(--bg);padding:0 3px;color:var(--teal)}
+.stage p{font-size:18px;line-height:1.35;margin-top:6px;color:var(--muted)}
+.flow.tobe .stage{border-color:var(--teal)}
+.flow.tobe h3{color:var(--teal)}
+.callout{background:var(--pale);border-left:4px solid var(--teal);padding:15px 19px;font-size:19px;line-height:1.4;margin-top:16px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:26px}
+.box{background:#fff;border:1px solid var(--line);padding:20px 24px;border-radius:12px}
+.box h3{margin-bottom:13px}.seq{list-style:none;padding:0;margin:0;counter-reset:event}
+.seq li{counter-increment:event;position:relative;padding-left:34px;margin:14px 0;font-size:19px;line-height:1.35}
+.seq li:before{content:counter(event);position:absolute;left:0;top:2px;background:var(--pale);color:var(--teal);width:23px;height:23px;font-size:15px;font-weight:700;text-align:center;border-radius:100%}
+.times{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:18px;color:var(--muted)}
+.times b{display:block;color:var(--ink);font-size:24px;margin-top:3px}
+.box .mini{margin-top:12px;color:var(--teal);font-size:20px;font-weight:630}
+.study{display:grid;grid-template-columns:26% 74%;margin-top:28px}
+.studytext{padding-right:33px}.studytext .stat{font-size:49px;letter-spacing:-2px;font-weight:660;color:var(--teal)}
+.studytext p{font-size:20px;line-height:1.42;color:var(--muted)}
+.bars{border-left:1px solid var(--line);padding-left:34px}
+.barset+.barset{margin-top:20px}
+.barset h3{font-size:22px;margin-bottom:8px}
+.barrow{display:grid;grid-template-columns:106px 1fr 93px;gap:12px;align-items:center;margin:8px 0;font-size:17px;color:var(--muted)}
+.barrow b{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.lane{display:block;height:18px;background:#dfe4dc;border-radius:2px;overflow:hidden}
+.lane i{display:block;height:100%;background:#7c9088}
+.barrow.new .lane i{background:var(--teal)}
+.tableview{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:26px;font-size:22px}
+.tableview th{font-weight:500;color:var(--muted);font-size:18px;vertical-align:bottom;padding:9px 16px 12px}
+.tableview td{padding:18px 16px;border-top:1px solid var(--line)}
+.tableview th,.tableview td{text-align:right}.tableview th:first-child,.tableview td:first-child{text-align:left}
+.tableview .hot{background:var(--pale);font-weight:640;color:var(--teal)}
+.bridge{display:grid;grid-template-columns:1.5fr .8fr;gap:30px;margin-top:20px}
+.brow{display:grid;grid-template-columns:175px 1fr;gap:15px;align-items:center;border-top:1px solid var(--line);padding:11px 0}
+.brow strong{font-size:32px;text-align:right;font-weight:630;letter-spacing:-1px;color:var(--teal);font-variant-numeric:tabular-nums}
+.brow.minus strong{color:var(--rust)}
+.brow p{font-size:20px;line-height:1.25}
+.brow small{display:block;color:var(--muted);font-size:16px;margin-top:4px}
+.bridge .result{height:296px}
+.bridge .big{font-size:54px}
+.bridge .result hr{border:0;border-top:1px solid #557660;margin:14px 0}
+.pilot{display:grid;grid-template-columns:1.12fr .88fr;gap:34px;margin-top:26px}
+.pilot h3{margin-bottom:10px}
+.pilot .seq li{font-size:20px;margin:15px 0}
+.refs{background:var(--pale);padding:21px 24px;border-radius:12px}
+.refs p{margin:11px 0;font-size:18px;line-height:1.4}
+.refs p:last-child{margin-bottom:0}
+.refs h3{margin-bottom:14px}
+@page{size:1280px 720px;margin:0}
+@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* Keep figures searchable and copyable in the PDF, including times and currency. */
+@media print{*{font-variant-ligatures:none!important;font-variant-numeric:normal!important;font-feature-settings:"calt" 0,"case" 0,"tnum" 0,"liga" 0!important}}
+</style>
+</head>
+<body>
+<section class="slide dark">
+  <div class="kicker">Проект для МТС · промышленная логистика</div>
+  <div class="covergrid">
+    <div><h1>Цифровой двойник<br>отгрузки ПСВ</h1><p class="lede">Как диспетчер выбирает машину к воротам, когда склад заканчивает собирать заказ вспенивающегося полистирола.</p><div class="by">СИБУР-Химпром, Пермь · Sychikov Vladimir</div></div>
+    <div class="runboard"><div class="cap">Порядок вызова в показательной смене</div><div class="rline"><b>План</b><span>Заказ А собран на 2/3. Первой в плане стоит Б.</span></div><div class="rline"><b>10:00</b><span>Склад подтверждает последнюю паллету заказа А.</span></div><div class="rline"><b>10:00</b><span>Ворота принимают А. Новое время для Б - 10:12.</span></div></div>
+  </div>
+  <footer><a href="https://sychikoff.github.io/mtss-sibur/stand/#simulation">Открыть диспетчерскую</a><a href="https://github.com/sychikoff/mtss-sibur">Открытый проект</a><span class="pno">01 / 08</span></footer>
+</section>
+<section class="slide">
+  <div class="kicker">Решение и эффект для СИБУРа</div>
+  <h2>Четыре модуля для поста отгрузки</h2>
+  <p class="lede">В Перми предлагаем связать склад ПСВ и диспетчера. На другие посты переносим тот же порядок вызова машин и работы с заменами.</p>
+  <div class="module-layout">
+    <div class="result"><div class="big">≈100</div><div class="unit">млн ₽ в год</div><p class="detail">Расчёт для СИБУРа - <b>101,99 млн ₽</b> после сопровождения. Сеть из 20 постов, 44 рейса за смену. В расчёте СИБУР возвращает по договору 25% стоимости высвобождённых машино-часов.</p></div>
+    <div><div class="rows">
+      <div class="module"><div><h3>Готовность груза</h3><p>Последняя паллета подтверждает готовность заказа. Проверка у ворот ускоряется.</p></div><div class="value">+80,526</div></div>
+      <div class="module"><div><h3>Управление окнами</h3><p>Диспетчер переносит доступное окно. При этой нагрузке выигрыш от шага ниже его затрат.</p></div><div class="value down">−1,744</div></div>
+      <div class="module"><div><h3>Резерв транспорта</h3><p>Ранняя заявка переводит часть срочных замен в более дешёвые плановые подачи.</p></div><div class="value">+20,893</div></div>
+      <div class="module"><div><h3>Геосигнал МТС</h3><p>Свежий прогноз прибытия помогает раньше вызвать замену. Вклад уже входит в итог.</p></div><div class="value">+2,316</div></div>
+    </div><p class="caption">Прирост эффекта на каждом шаге сверху вниз, млн ₽/год. Итог посчитан до округления.</p></div>
+  </div>
+  <footer><a href="https://sychikoff.github.io/mtss-sibur/stand/#implementation">Описание внедрения</a><a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/network-case.json">Все 16 сочетаний модулей</a><span class="pno">02 / 08</span></footer>
+</section>
+<section class="slide">
+  <div class="kicker">Рабочий процесс</div>
+  <h2>Как меняется решение диспетчера</h2>
+  <p class="lede">Пост обслуживает одну машину за раз. Очередь зависит от готовности груза, времени прибытия и наличия замены.</p>
+  <div class="flow"><div class="flowhead">Исходный порядок в модели</div><div class="stages">
+    <div class="stage"><h3>План смены</h3><p>Диспетчер открывает список рейсов и окон.</p></div>
+    <div class="stage"><h3>Сверка груза</h3><p>Готовность паллет приходится уточнять.</p></div>
+    <div class="stage"><h3>Вызов по плану</h3><p>Машина ждёт освобождения ворот и сверки заказа.</p></div>
+    <div class="stage"><h3>Срочная подача</h3><p>На замену опоздавшей машины остаётся меньше времени.</p></div>
+  </div></div>
+  <div class="flow tobe"><div class="flowhead">Предлагаемый порядок</div><div class="stages">
+    <div class="stage"><h3>Скан паллеты</h3><p>Склад подтверждает размещение и доступный статус качества.</p></div>
+    <div class="stage"><h3>Прогноз прибытия</h3><p>Диспетчер сверяет готовность заказа с прогнозом по машине.</p></div>
+    <div class="stage"><h3>Выбор окна</h3><p>На свободное окно вызывают готовую пару «машина + груз».</p></div>
+    <div class="stage"><h3>Ранняя замена</h3><p>Если рейс под угрозой, диспетчер видит доступный резерв.</p></div>
+  </div></div>
+  <div class="callout">Решение охватывает участок от статуса груза до подачи машины. Физическая погрузка в обоих режимах занимает 10–14 минут.</div>
+  <footer><a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/MODULES.md">Модули и границы внедрения</a><a href="https://sychikoff.github.io/mtss-sibur/stand/#simulation">Повторить смену</a><span class="pno">03 / 08</span></footer>
+</section>
+<section class="slide">
+  <div class="kicker">Демонстрация для заказчика</div>
+  <h2>Один скан меняет очередь двух машин</h2>
+  <p class="lede">У А готовы две паллеты из трёх, у Б - весь заказ. Как только склад подтвердит третью паллету А, диспетчер может отдать свободные ворота этой машине.</p>
+  <div class="split">
+    <div class="box"><h3>Что можно сделать на стенде</h3><ol class="seq"><li>Ввести код последней паллеты SSCC в браузерном терминале сбора данных.</li><li>Проверить перемещение в Odoo. Сообщение о готовности уходит через MQTT.</li><li>Увидеть на экране готовность А <b>3/3</b> и новый порядок у ворот. Повторный скан сохраняет результат.</li></ol></div>
+    <div class="box"><h3>Когда машины начинают погрузку</h3><div class="times">Ручное подтверждение<b>Б в 10:08 → А в 10:20</b></div><div class="times">Электронное подтверждение<b>А в 10:00 → Б в 10:12</b></div><div class="mini">А выигрывает 20 минут, Б ждёт ещё 4.<br>Итого высвобождаются 16 машино-минут.</div></div>
+  </div>
+  <div class="callout">Обмен между Odoo, MQTT и диспетчерской проверен локально. Прибытие машин задаёт сценарий. Для площадки предстоит подключить складские статусы SAP, доступные события ZIIoT и данные МТС.</div>
+  <footer><a href="https://github.com/sychikoff/mtss-sibur/releases/latest/download/MTS-Dispatch-Live.exe">Скачать стенд для Windows</a><a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/live/SHOW.md">Сценарий показа</a><span class="pno">04 / 08</span></footer>
+</section>
+<section class="slide">
+  <div class="kicker">Методика и результат смены</div>
+  <h2>На пике машина ждёт у ворот на 38 минут меньше</h2>
+  <p class="lede">Каждую смену воспроизводили с теми же машинами, грузами, опозданиями и доступностью резервных перевозчиков при разных наборах модулей.</p>
+  <div class="study">
+    <div class="studytext"><div class="stat">1 024</div><p>парных повтора для каждого сочетания.</p><div class="stat" style="margin-top:14px">16 × 3</div><p>16 наборов модулей при трёх уровнях нагрузки. Всего 49 152 прогона.</p></div>
+    <div class="bars"><div class="barset"><h3>Ожидание до начала обслуживания, мин/рейс</h3><div class="barrow"><span>Исходно</span><span class="lane"><i style="width:94.9%"></i></span><b>47,45</b></div><div class="barrow new"><span>4 модуля</span><span class="lane"><i style="width:19.5%"></i></span><b>9,75</b></div></div>
+      <div class="barset"><h3>Завершение обслуживания после конца окна, мин/смену</h3><div class="barrow"><span>Исходно</span><span class="lane"><i style="width:92.67%"></i></span><b>92,67</b></div><div class="barrow new"><span>4 модуля</span><span class="lane"><i style="width:18.61%"></i></span><b>18,61</b></div></div>
+      <p class="caption">Средние по 1 024 сменам при 44 рейсах за 12 часов. Обслуживание продолжается до отправления последней машины.</p></div>
+  </div>
+  <div class="callout">Ускорение одной проверки влияет и на следующие рейсы. В модели электронная сверка у ворот занимает 1–3 минуты, исходная - 4–8 минут.</div>
+  <footer><a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/REPORT.md">Методика эксперимента</a><a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/network-report.md">Результаты повторов</a><span class="pno">05 / 08</span></footer>
+</section>
+<section class="slide">
+  <div class="kicker">Нагрузка и вклад МТС</div>
+  <h2>Геосигнал окупается на загруженных постах</h2>
+  <p class="lede">При редких рейсах прогноз почти не меняет очередь. В плотной смене диспетчер успевает раньше заказать плановую замену и реже оплачивает срочную подачу.</p>
+  <table class="tableview"><thead><tr><th>Рейсов за<br>12-часовую смену</th><th>Уникальных<br>рейсов сети в год</th><th>Весь комплект,<br>млн ₽/год</th><th>В том числе геосигнал,<br>млн ₽/год</th></tr></thead><tbody>
+    <tr><td>12</td><td>60 000</td><td>+0,25</td><td>−1,06</td></tr>
+    <tr><td>32</td><td>160 000</td><td>+21,45</td><td>+1,06</td></tr>
+    <tr class="hot"><td>44</td><td>220 000</td><td>+101,99</td><td>+2,32</td></tr>
+  </tbody></table>
+  <p class="caption">20 постов × 250 смен на пост. Вклад геосигнала - разница между одним и тем же комплектом с сигналом и без него, после оплаты сервиса.</p>
+  <div class="callout">На пике геосигнал дополнительно предотвращает около <b>1 084 срочных замен</b> в год по сети. Годовой эффект для СИБУРа после оплаты геосервиса - <b>2,32 млн ₽</b>.</div>
+  <footer><a href="https://sychikoff.github.io/mtss-sibur/stand/#network">Изменить нагрузку в расчёте</a><a href="https://transport.mts.ru/support/api">API МТС для работы с транспортом</a><span class="pno">06 / 08</span></footer>
+</section>
+<section class="slide">
+  <div class="kicker">Экономика для СИБУРа</div>
+  <h2>Из чего складываются 101,99 млн ₽ за год</h2>
+  <p class="lede">220 000 рейсов в год при пиковой плотности смен. Из высвобожденных машино-часов в денежный эффект входит доля, которую заказчик возвращает через условия оплаты перевозки.</p>
+  <div class="bridge">
+    <div><div class="brow"><strong>+101,95</strong><p>Меньше оплаченных часов<small>138 232 машино-часа × 2 950 ₽/ч × 25% возврата</small></p></div>
+    <div class="brow"><strong>+20,04</strong><p>Меньше срочных замен<small>Около 3 340 подач × 12 000 ₽ надбавки × 50% доли заказчика</small></p></div>
+    <div class="brow minus"><strong>−12,20</strong><p>Дополнительные плановые замены<small>Около 8 130 подач × 3 000 ₽ надбавки × 50% доли заказчика</small></p></div>
+    <div class="brow minus"><strong>−7,80</strong><p>Сопровождение четырёх модулей<small>20 постов × 390 000 ₽ за год</small></p></div></div>
+    <div class="result"><div class="big">101,99</div><div class="unit">млн ₽ за полный год</div><hr><p class="detail">Разовое подключение сети - 12,40 млн ₽.</p><p class="detail" style="margin-top:10px"><b>89,59 млн ₽</b> остаётся за первый полный год с подключением.</p></div>
+  </div>
+  <p class="caption">Рыночный ориентир машино-часа - 2 400–3 500 ₽ в Перми. Доли возврата, надбавки за замену и смета подключения заданы в модели. Для цели 100 млн ₽ необходим возврат от 24,512%.</p>
+  <footer><a href="https://2625777.ru/price">Рыночная цена машино-часа</a><a href="https://github.com/sychikoff/mtss-sibur/blob/v1.1.1/stand/shift/network-report.md">Формулы и чувствительность</a><span class="pno">07 / 08</span></footer>
+</section>
+<section class="slide">
+  <div class="kicker">Следующий шаг · совместный пилот</div>
+  <h2>Что МТС предлагает проверить в Перми</h2>
+  <p class="lede">Выбрать один нагруженный пост и сопоставить решения двойника с журналом ворот, заявками на замену и расчётами с перевозчиками.</p>
+  <div class="pilot">
+    <div><h3>Порядок проверки</h3><ol class="seq">
+    <li><b>СИБУР и перевозчик</b> сверяют по номеру рейса готовность груза, прибытие, начало погрузки, замену и счёт.</li>
+    <li><b>МТС</b> проверяет доступность геосигнала и прогноз прибытия. Диспетчер видит, меняет ли сигнал решение, принятое по данным перевозчика.</li>
+    <li><b>Стороны</b> согласуют долю возврата стоимости часов и отбирают другие посты по фактической нагрузке и цене замен.</li>
+    </ol></div>
+    <div class="refs"><h3>Стенд и первоисточники</h3>
+    <p><a href="https://sychikoff.github.io/mtss-sibur/stand/#simulation">Открыть имитацию</a> · <a href="https://sychikoff.github.io/mtss-sibur/stand/#implementation">План внедрения</a> · <a href="https://sychikoff.github.io/mtss-sibur/stand/#network">Сетевой расчёт</a></p>
+    <p><a href="https://github.com/sychikoff/mtss-sibur/releases/latest/download/MTS-Dispatch-Live.exe">Локальный стенд для Windows</a> · <a href="https://github.com/sychikoff/mtss-sibur">Репозиторий</a></p>
+    <p><a href="https://www.sibur.ru/ru/ai/">СИБУР о масштабе автоперевозок</a> · <a href="https://www.sibur.ru/upload/tmp/example/46a/503pgq3movfwwrhodhavjdb946nchiqw.docx">ТЗ склада в Перми</a></p>
+    <p><a href="https://2625777.ru/price">Транспортный тариф в Перми</a> · <a href="https://transport.mts.ru/support/api">Транспортный API МТС</a></p>
+    </div>
+  </div>
+  <div class="callout">СИБУР сообщает о более чем 300 тыс. грузов, отправляемых автотранспортом в год. Поток 220 тыс. уникальных рейсов и условия оплаты по 20 постам предстоит подтвердить на площадках.</div>
+  <footer><span>Sychikov Vladimir</span><a href="https://sychikoff.github.io/mtss-sibur/demo/MTS-SIBUR-Report.pdf">Подробный отчёт в PDF</a><span class="pno">08 / 08</span></footer>
+</section>
+</body>
+</html>
