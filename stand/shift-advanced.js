@@ -5,7 +5,7 @@ window.mountShiftSettings = function ({trips, onResult, onReset}) {
   const panel = el("gate-advanced"), form = el("gate-advanced-form");
   const inputs = el("gate-engine-inputs"), status = el("gate-advanced-status");
   const submit = el("gate-advanced-run"), host = el("gate-advanced-host"), retry = el("gate-advanced-retry");
-  const local = /^https?:$/.test(location.protocol) && ["127.0.0.1","localhost","[::1]"].includes(location.hostname);
+  const mode = window.shiftCalculationMode;
   const controls = new Map();
   let baseTrips = trips, schema = null, loading = false, pending = null, applied = null;
   const element = (tag,parent,text) => {
@@ -128,19 +128,20 @@ window.mountShiftSettings = function ({trips, onResult, onReset}) {
   }
   async function load() {
     if (loading || schema) return;
-    if (!local) {
+    if (mode==="file") {
       message("Готовые смены доступны в этом файле. Для пересчёта своих рейсов запустите MTS-Dispatch-Live.exe и откройте локальные настройки.");
       host.hidden=false;return;
     }
-    loading=true;retry.hidden=true;host.hidden=true;message("Загружаем вводные расчётного стенда…");
+    loading=true;retry.hidden=true;host.hidden=true;
+    message(mode==="browser"?"Загружаем модель для расчёта в браузере…":"Загружаем вводные расчётного стенда…");
     try {
-      const r=await fetch("/api/shift/parameters",{cache:"no-store"});
+      const r=await window.shiftRequest("/api/shift/parameters",{cache:"no-store"});
       if(!r.ok) throw Error();
       const data=await r.json();
       if(!data.fields?.some(f=>f.path==="trips")) throw Error();
       schema=data;render();
     } catch {
-      message("Расчётный сервис недоступен. Запустите обновлённый MTS-Dispatch-Live.exe, затем повторите подключение.",true);
+      message(mode==="browser"?"Модель не загрузилась. Проверьте подключение к интернету и повторите. Также доступен локальный запуск.":"Расчётный сервис недоступен. Запустите обновлённый MTS-Dispatch-Live.exe, затем повторите подключение.",true);
       retry.hidden=false;host.hidden=location.origin==="http://127.0.0.1:18185";
     } finally { loading=false; }
   }
@@ -161,7 +162,7 @@ window.mountShiftSettings = function ({trips, onResult, onReset}) {
     pending=controller;inputs.disabled=true;submit.disabled=true;form.setAttribute("aria-busy","true");
     message("Рассчитываем 16 наборов модулей на одинаковых рейсах. До завершения показан предыдущий расчёт.");
     try {
-      const r=await fetch("/api/shift/simulate",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},
+      const r=await window.shiftRequest("/api/shift/simulate",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},
         signal:controller.signal,body:JSON.stringify({values})});
       const data=await r.json();
       if(controller!==pending) return;
@@ -175,7 +176,7 @@ window.mountShiftSettings = function ({trips, onResult, onReset}) {
       onResult(data,values);
       message("Расчёт готов. Ниже показаны очередь, экономика и вклад модулей для вашей смены.");
     } catch {
-      if(controller===pending) message("Ответ от расчётного сервиса не получен. Проверьте, что локальный стенд работает, и повторите.",true);
+      if(controller===pending) message(mode==="browser"?"Браузер не завершил расчёт. Проверьте соединение и повторите.":"Ответ от расчётного сервиса не получен. Проверьте, что локальный стенд работает, и повторите.",true);
     } finally { if(controller===pending) cancel(); }
   });
   retry.addEventListener("click",load);

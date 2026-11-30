@@ -18,7 +18,8 @@
     return num(value, digits);
   };
   const span = (ci, format = millions) => ci.map(n => format(n)).join(" … ");
-  const initialLoad = study.scenarios.find(s => s.id === study.primaryScenario);
+  const initialLoad = study.scenarios.find(s => s.id === window.MTS_NETWORK?.defaults.scenario)
+    || study.scenarios.find(s => s.id === study.primaryScenario);
   let example = study.examples[initialLoad.id];
   const clock = minute => {
     const total = example.openingHour * 60 + Math.floor(minute + 1e-8);
@@ -37,7 +38,7 @@
   let end = 0, yMax = 2, seriesByMask = {}, logs = {};
   const state = {mask:15, scenario:initialLoad, minute:0, playing:false, frame:0, marked:-1, previous:0};
   const moduleInputs = [];
-  let settings, custom = null, lastPreset = initialLoad.id;
+  let settings, custom = null, lastPreset = initialLoad.id, updateNetwork=()=>{};
   const selectors=()=>[el("gate-load"),el("gate-fin-load")];
 
   function line(container, tag, content) {
@@ -131,7 +132,7 @@
     document.querySelectorAll("[data-published-downloads]").forEach(box=>{box.hidden=hidePublished;});
     el("gate-custom-downloads").hidden=!hidePublished;
     if(fresh){state.minute=end;state.marked=-1;}
-    loadExample();update(true);financials();
+    loadExample();update(true);financials();updateNetwork();
   }
   function customResult(data, values) {
     if(custom) custom.files.forEach(url=>URL.revokeObjectURL(url));
@@ -164,7 +165,18 @@
     el("gate-preset").value = [0,7,15].includes(mask) ? String(mask) : "custom";
     update(true);
     financials();
+    manifest();
   }
+  function manifest(){
+    if(!el("gate-manifest").open)return;
+    const body=document.createDocumentFragment();
+    for(const row of tripsOf(state.mask)) {
+      tableRow(body,[tripName(row.trip),clock(row.slot_min),clock(row.ready_min),clock(row.arrival_min),
+        clock(row.start_min),clock(row.end_min),num(row.wait_min,1),row.urgent?"Срочная замена":row.scheduled?"Плановая замена":"Штатная"]);
+    }
+    el("gate-trips").replaceChildren(body);
+  }
+  el("gate-manifest").addEventListener("toggle",manifest);
   function countQueue(rows, minute) {
     return rows.filter(r => r.arrival_min <= minute && r.start_min > minute).length;
   }
@@ -191,6 +203,7 @@
     el("gate-open").textContent=clock(0);
     el("gate-end").textContent=clock(end);
     el("gate-day-note").textContent="Общий поток из "+tripsOf(0).length+" рейсов. Окно погрузки "+clock(0)+" - "+clock(example.shiftMinutes)+". После закрытия график продолжается до завершения последнего сравниваемого варианта.";
+    manifest();
   }
   function plot() {
     const canvas = el("gate-chart");
@@ -446,4 +459,8 @@
   el("gate-content").hidden=false;
   update(true);
   financials();
+  updateNetwork=window.mountNetworkCase(()=>({study,id:state.scenario.id}),()=>{
+    selectScenario(window.MTS_NETWORK.defaults.scenario);setMask(15);
+    state.minute=end;update(true);
+  });
 })();

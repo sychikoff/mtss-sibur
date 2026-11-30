@@ -13,8 +13,8 @@
     parent.append(node);
     return node;
   }
-  const isHttp = ["http:", "https:"].includes(location.protocol);
-  const onScreen = () => location.hash === "#live" && !document.hidden;
+  const isHttp = ["http:", "https:"].includes(location.protocol) && ["127.0.0.1","localhost","[::1]"].includes(location.hostname);
+  const onScreen = () => el("live").open && !el("simulation").hidden && !document.hidden;
   let state = null;
   let busy = false;
   let starting = null;
@@ -69,7 +69,7 @@
   }
   el("live-print").addEventListener("click",()=>window.print());
   window.addEventListener("beforeprint",()=>{
-    if(location.hash==="#live" && !el("live-label-card").hidden && !el("live-barcode").hidden)
+    if(onScreen() && !el("live-label-card").hidden && !el("live-barcode").hidden)
       document.body.classList.add("print-live-label");
   });
   window.addEventListener("afterprint",()=>document.body.classList.remove("print-live-label"));
@@ -292,6 +292,7 @@
   });
   el("live-refresh").addEventListener("click",()=>void read());
   window.addEventListener("hashchange",navigate);
+  el("live").addEventListener("toggle",navigate);
   document.addEventListener("visibilitychange",navigate);
   navigate();
 })();

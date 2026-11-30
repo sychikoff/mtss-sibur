@@ -242,6 +242,9 @@ def run_study(config, *, summary_only=False):
                                  "bestByNet": {"mask": best["mask"], "modules": members(best["mask"]),
                                                "net_m": best["net_m"], "net_ci": best["net_ci"]}})
         attach_market(out, csvs, config, sid, reps)
+        if summary_only:
+            from network_model import paired_moments
+            out.setdefault("networkMoments", {})[sid] = paired_moments(reps, prices)
         for sensitivity in config["sensitivity_prices"]:
             for name in ("full", "geo"):
                 a, b = comparisons[name]
@@ -286,9 +289,11 @@ def run_study(config, *, summary_only=False):
                 out["processSensitivity"].append(item)
     row = next(s for s in out["scenarios"] if s["id"] == primary)
     out["attribution"], out["contrasts"] = row["attribution"], row["contrasts"]
-    out = compact(out)
     if summary_only:
-        return out
+        # Price changes can amplify covariance; keep the paired moments at native precision.
+        network_moments = out.pop("networkMoments")
+        return {**compact(out), "networkMoments": network_moments}
+    out = compact(out)
     outputs = {k + ".csv": csv_bytes(compact(v)) for k, v in csvs.items()}
     outputs["summary.json"] = (json.dumps(out, ensure_ascii=False, indent=2) + "\n").encode()
     outputs["web-data.js"] = ("window.MTS_SHIFT=" + json.dumps(out, ensure_ascii=False,

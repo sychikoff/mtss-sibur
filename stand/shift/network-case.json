@@ -1,0 +1,491 @@
+{
+  "config": {
+    "scenario": "peak",
+    "posts": 20,
+    "shiftsPerYear": 250,
+    "targetRub": 100000000,
+    "referenceShipments": 300000,
+    "sources": {
+      "group": "https://www.sibur.ru/ru/ai/",
+      "hourRate": "https://2625777.ru/price"
+    }
+  },
+  "result": {
+    "tripsPerShift": 44,
+    "tripsPerPost": 11000,
+    "networkTrips": 220000,
+    "posts": 20,
+    "shiftsPerYear": 250,
+    "referenceShare": 0.7333333333333333,
+    "referenceShipments": 300000,
+    "replications": 1024,
+    "hourRate": 2950,
+    "capture": 0.25,
+    "targetRub": 100000000,
+    "beforeWaitMin": 47.4459135,
+    "afterWaitMin": 9.74634294,
+    "overtime": {
+      "before": {
+        "meanMinutes": 92.66877319976562,
+        "p95Minutes": 116.1323759455,
+        "maxMinutes": 132.89554791,
+        "shiftsLate": 1024
+      },
+      "after": {
+        "meanMinutes": 18.612816438652345,
+        "p95Minutes": 64.56755790299985,
+        "maxMinutes": 109.53266018,
+        "shiftsLate": 954
+      }
+    },
+    "rows": [
+      {
+        "mask": 0,
+        "before": 0,
+        "hours": 0,
+        "fullHoursValueRub": 0,
+        "capturedRub": 0,
+        "urgentAvoided": 0,
+        "scheduledAdded": 0,
+        "urgentRub": 0,
+        "scheduledRub": 0,
+        "grossRub": 0,
+        "opexRub": 0,
+        "capexRub": 0,
+        "netRub": 0,
+        "year1Rub": 0,
+        "netCI": [
+          0,
+          0
+        ]
+      },
+      {
+        "mask": 1,
+        "before": 0,
+        "hours": 135680.41019828775,
+        "fullHoursValueRub": 400257210.08494884,
+        "capturedRub": 100064302.52123721,
+        "urgentAvoided": -2856.4453125,
+        "scheduledAdded": 0,
+        "urgentRub": -17138671.875,
+        "scheduledRub": 0,
+        "grossRub": 82925630.64623721,
+        "opexRub": 2400000,
+        "capexRub": 4800000,
+        "netRub": 80525630.64623721,
+        "year1Rub": 75725630.64623721,
+        "netCI": [
+          78670008.52362822,
+          82381252.7688462
+        ]
+      },
+      {
+        "mask": 2,
+        "before": 0,
+        "hours": 12.616634825032502,
+        "fullHoursValueRub": 37219.07273384588,
+        "capturedRub": 9304.76818346147,
+        "urgentAvoided": 0,
+        "scheduledAdded": 0,
+        "urgentRub": 0,
+        "scheduledRub": 0,
+        "grossRub": 9304.76818346147,
+        "opexRub": 1800000,
+        "capexRub": 2400000,
+        "netRub": -1790695.2318165386,
+        "year1Rub": -4190695.2318165386,
+        "netCI": [
+          -1802115.991455533,
+          -1779274.4721775441
+        ]
+      },
+      {
+        "mask": 3,
+        "before": 0,
+        "hours": 135756.2264467692,
+        "fullHoursValueRub": 400480868.01796913,
+        "capturedRub": 100120217.00449228,
+        "urgentAvoided": -2856.4453125,
+        "scheduledAdded": 0,
+        "urgentRub": -17138671.875,
+        "scheduledRub": 0,
+        "grossRub": 82981545.12949228,
+        "opexRub": 4200000,
+        "capexRub": 7200000,
+        "netRub": 78781545.12949228,
+        "year1Rub": 71581545.12949228,
+        "netCI": [
+          76925186.54756378,
+          80637903.71142079
+        ]
+      },
+      {
+        "mask": 4,
+        "before": 0,
+        "hours": 1974.6064818627929,
+        "fullHoursValueRub": 5825089.1214952385,
+        "capturedRub": 1456272.2803738096,
+        "urgentAvoided": 3632.8125,
+        "scheduledAdded": 6357.421875,
+        "urgentRub": 21796875,
+        "scheduledRub": -9536132.8125,
+        "grossRub": 13717014.467873808,
+        "opexRub": 1200000,
+        "capexRub": 1600000,
+        "netRub": 12517014.467873808,
+        "year1Rub": 10917014.467873808,
+        "netCI": [
+          11081136.282353796,
+          13952892.65339382
+        ]
+      },
+      {
+        "mask": 5,
+        "before": 0,
+        "hours": 137641.87392838622,
+        "fullHoursValueRub": 406043528.08873934,
+        "capturedRub": 101510882.02218483,
+        "urgentAvoided": 2255.859375,
+        "scheduledAdded": 6684.5703125,
+        "urgentRub": 13535156.25,
+        "scheduledRub": -10026855.46875,
+        "grossRub": 105019182.80343483,
+        "opexRub": 3600000,
+        "capexRub": 6400000,
+        "netRub": 101419182.80343483,
+        "year1Rub": 95019182.80343483,
+        "netCI": [
+          99445266.21324292,
+          103393099.39362675
+        ]
+      },
+      {
+        "mask": 6,
+        "before": 0,
+        "hours": 1987.078315546061,
+        "fullHoursValueRub": 5861881.03086088,
+        "capturedRub": 1465470.25771522,
+        "urgentAvoided": 3632.8125,
+        "scheduledAdded": 6357.421875,
+        "urgentRub": 21796875,
+        "scheduledRub": -9536132.8125,
+        "grossRub": 13726212.445215221,
+        "opexRub": 3000000,
+        "capexRub": 4000000,
+        "netRub": 10726212.445215221,
+        "year1Rub": 6726212.4452152215,
+        "netCI": [
+          9289881.695383493,
+          12162543.19504695
+        ]
+      },
+      {
+        "mask": 7,
+        "before": 0,
+        "hours": 137716.84554454754,
+        "fullHoursValueRub": 406264694.3564153,
+        "capturedRub": 101566173.58910382,
+        "urgentAvoided": 2255.859375,
+        "scheduledAdded": 6684.5703125,
+        "urgentRub": 13535156.25,
+        "scheduledRub": -10026855.46875,
+        "grossRub": 105074474.37035382,
+        "opexRub": 5400000,
+        "capexRub": 8800000,
+        "netRub": 99674474.37035382,
+        "year1Rub": 90874474.37035382,
+        "netCI": [
+          97700100.28366621,
+          101648848.45704143
+        ]
+      },
+      {
+        "mask": 8,
+        "before": 0,
+        "hours": 0,
+        "fullHoursValueRub": 0,
+        "capturedRub": 0,
+        "urgentAvoided": 0,
+        "scheduledAdded": 0,
+        "urgentRub": 0,
+        "scheduledRub": 0,
+        "grossRub": 0,
+        "opexRub": 2400000,
+        "capexRub": 3600000,
+        "netRub": -2400000,
+        "year1Rub": -6000000,
+        "netCI": [
+          -2400000,
+          -2400000
+        ]
+      },
+      {
+        "mask": 9,
+        "before": 0,
+        "hours": 135680.41019828775,
+        "fullHoursValueRub": 400257210.08494884,
+        "capturedRub": 100064302.52123721,
+        "urgentAvoided": -2856.4453125,
+        "scheduledAdded": 0,
+        "urgentRub": -17138671.875,
+        "scheduledRub": 0,
+        "grossRub": 82925630.64623721,
+        "opexRub": 4800000,
+        "capexRub": 8400000,
+        "netRub": 78125630.64623721,
+        "year1Rub": 69725630.64623721,
+        "netCI": [
+          76270008.52362822,
+          79981252.7688462
+        ]
+      },
+      {
+        "mask": 10,
+        "before": 0,
+        "hours": 12.864133505859318,
+        "fullHoursValueRub": 37949.193842284985,
+        "capturedRub": 9487.298460571246,
+        "urgentAvoided": 0,
+        "scheduledAdded": 0,
+        "urgentRub": 0,
+        "scheduledRub": 0,
+        "grossRub": 9487.298460571246,
+        "opexRub": 4200000,
+        "capexRub": 6000000,
+        "netRub": -4190512.701539429,
+        "year1Rub": -10190512.701539429,
+        "netCI": [
+          -4201945.905535344,
+          -4179079.497543514
+        ]
+      },
+      {
+        "mask": 11,
+        "before": 0,
+        "hours": 135762.80483936687,
+        "fullHoursValueRub": 400500274.2761323,
+        "capturedRub": 100125068.56903307,
+        "urgentAvoided": -2856.4453125,
+        "scheduledAdded": 0,
+        "urgentRub": -17138671.875,
+        "scheduledRub": 0,
+        "grossRub": 82986396.69403307,
+        "opexRub": 6600000,
+        "capexRub": 10800000,
+        "netRub": 76386396.69403307,
+        "year1Rub": 65586396.69403307,
+        "netCI": [
+          74529942.29660085,
+          78242851.0914653
+        ]
+      },
+      {
+        "mask": 12,
+        "before": 0,
+        "hours": 2250.8272467537436,
+        "fullHoursValueRub": 6639940.377923544,
+        "capturedRub": 1659985.094480886,
+        "urgentAvoided": 4370.1171875,
+        "scheduledAdded": 7709.9609375,
+        "urgentRub": 26220703.125,
+        "scheduledRub": -11564941.40625,
+        "grossRub": 16315746.813230887,
+        "opexRub": 3600000,
+        "capexRub": 5200000,
+        "netRub": 12715746.813230887,
+        "year1Rub": 7515746.813230887,
+        "netCI": [
+          11139207.979429964,
+          14292285.64703181
+        ]
+      },
+      {
+        "mask": 13,
+        "before": 0,
+        "hours": 138147.04747946694,
+        "fullHoursValueRub": 407533790.0644275,
+        "capturedRub": 101883447.51610687,
+        "urgentAvoided": 3339.84375,
+        "scheduledAdded": 8129.8828125,
+        "urgentRub": 20039062.5,
+        "scheduledRub": -12194824.21875,
+        "grossRub": 109727685.79735687,
+        "opexRub": 6000000,
+        "capexRub": 10000000,
+        "netRub": 103727685.79735687,
+        "year1Rub": 93727685.79735687,
+        "netCI": [
+          101705864.81421678,
+          105749506.78049697
+        ]
+      },
+      {
+        "mask": 14,
+        "before": 0,
+        "hours": 2263.546579117025,
+        "fullHoursValueRub": 6677462.408395223,
+        "capturedRub": 1669365.6020988058,
+        "urgentAvoided": 4370.1171875,
+        "scheduledAdded": 7709.9609375,
+        "urgentRub": 26220703.125,
+        "scheduledRub": -11564941.40625,
+        "grossRub": 16325127.320848808,
+        "opexRub": 5400000,
+        "capexRub": 7600000,
+        "netRub": 10925127.320848808,
+        "year1Rub": 3325127.3208488077,
+        "netCI": [
+          9348216.494994545,
+          12502038.14670307
+        ]
+      },
+      {
+        "mask": 15,
+        "before": 0,
+        "hours": 138231.75873498374,
+        "fullHoursValueRub": 407783688.26820207,
+        "capturedRub": 101945922.06705052,
+        "urgentAvoided": 3339.84375,
+        "scheduledAdded": 8129.8828125,
+        "urgentRub": 20039062.5,
+        "scheduledRub": -12194824.21875,
+        "grossRub": 109790160.34830052,
+        "opexRub": 7800000,
+        "capexRub": 12400000,
+        "netRub": 101990160.34830052,
+        "year1Rub": 89590160.34830052,
+        "netCI": [
+          99967778.30960837,
+          104012542.38699266
+        ]
+      }
+    ],
+    "perPost": {
+      "mask": 15,
+      "before": 0,
+      "hours": 6911.587936749186,
+      "fullHoursValueRub": 20389184.413410097,
+      "capturedRub": 5097296.103352524,
+      "urgentAvoided": 166.9921875,
+      "scheduledAdded": 406.494140625,
+      "urgentRub": 1001953.125,
+      "scheduledRub": -609741.2109375,
+      "grossRub": 5489508.017415024,
+      "opexRub": 390000,
+      "capexRub": 620000,
+      "netRub": 5099508.017415024,
+      "year1Rub": 4479508.017415024,
+      "netCI": [
+        4998388.915480417,
+        5200627.1193496315
+      ]
+    },
+    "network": {
+      "mask": 15,
+      "before": 0,
+      "hours": 138231.75873498374,
+      "fullHoursValueRub": 407783688.26820207,
+      "capturedRub": 101945922.06705052,
+      "urgentAvoided": 3339.84375,
+      "scheduledAdded": 8129.8828125,
+      "urgentRub": 20039062.5,
+      "scheduledRub": -12194824.21875,
+      "grossRub": 109790160.34830052,
+      "opexRub": 7800000,
+      "capexRub": 12400000,
+      "netRub": 101990160.34830052,
+      "year1Rub": 89590160.34830052,
+      "netCI": [
+        99967778.30960837,
+        104012542.38699266
+      ]
+    },
+    "geo": {
+      "mask": 15,
+      "before": 7,
+      "hours": 514.913190436198,
+      "fullHoursValueRub": 1518993.911786784,
+      "capturedRub": 379748.477946696,
+      "urgentAvoided": 1083.984375,
+      "scheduledAdded": 1445.3125,
+      "urgentRub": 6503906.25,
+      "scheduledRub": -2167968.75,
+      "grossRub": 4715685.977946696,
+      "opexRub": 2400000,
+      "capexRub": 3600000,
+      "netRub": 2315685.977946696,
+      "year1Rub": -1284314.0220533041,
+      "netCI": [
+        1644367.682206327,
+        2987004.2736870646
+      ]
+    },
+    "thresholds": {
+      "posts": 20,
+      "postsForPositive": 1,
+      "volumeTrips": 216013,
+      "capture": 0.24511956852233976,
+      "captureForPositive": 0,
+      "geoFeePerPostRub": 235784.29889733478,
+      "geoCaptureForPositive": 0,
+      "geoTripsPerPostForPositive": 5599
+    }
+  },
+  "sensitivity": {
+    "capture": [
+      {
+        "capture": 0,
+        "netRub": 44238.28125,
+        "geoRub": 1935937.5
+      },
+      {
+        "capture": 0.1,
+        "netRub": 40822607.10807021,
+        "geoRub": 2087836.8911786787
+      },
+      {
+        "capture": 0.2,
+        "netRub": 81600975.93489042,
+        "geoRub": 2239736.2823573565
+      },
+      {
+        "capture": 0.25,
+        "netRub": 101990160.34830052,
+        "geoRub": 2315685.977946696
+      },
+      {
+        "capture": 0.3,
+        "netRub": 122379344.76171061,
+        "geoRub": 2391635.673536035
+      },
+      {
+        "capture": 0.5,
+        "netRub": 203936082.41535103,
+        "geoRub": 2695434.4558933917
+      }
+    ],
+    "loads": [
+      {
+        "id": "site",
+        "trips": 12,
+        "networkTrips": 60000,
+        "netRub": 254448.35673733614,
+        "geoRub": -1055183.207351766
+      },
+      {
+        "id": "base",
+        "trips": 32,
+        "networkTrips": 160000,
+        "netRub": 21446431.2098397,
+        "geoRub": 1063627.7592829894
+      },
+      {
+        "id": "peak",
+        "trips": 44,
+        "networkTrips": 220000,
+        "netRub": 101990160.34830052,
+        "geoRub": 2315685.977946696
+      }
+    ]
+  }
+}

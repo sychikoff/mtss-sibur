@@ -47,6 +47,12 @@ async function check(){
     assert.ok((await page.locator("#gate-contract").textContent()).replace(/\s/g,"").includes("18000"));
     assert.deepEqual(study.customValues["engine.slot_period_weights"],[1,2,3]);
     assert.equal(study.customValues["detention.resource.capture"],0.37);
+    await page.locator("#network-source").selectOption("current");
+    const netCards=page.locator("#network-cards strong");
+    assert.ok(await page.locator("#network-output").isVisible(),await page.locator("#network-status").textContent());
+    assert.equal(await page.locator("#network-shifts").inputValue(),"200");
+    assert.equal(await page.locator("#network-capture").inputValue(),"37");
+    assert.equal(await netCards.last().textContent(),"-2,4 млн ₽");
     for (const mask of [0,7,15]) {
       await page.locator("#gate-preset").selectOption(String(mask));
       const row=sc.rows.find(r=>r.mask===mask);

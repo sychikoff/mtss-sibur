@@ -58,7 +58,8 @@
   .live-economy table{min-width:500px}
 }
 @media print{
-  body.print-live-label .mast,body.print-live-label footer,body.print-live-label .page:not(#live),body.print-live-label #live>:not(#live-label-card){display:none!important}
+  body.print-live-label .mast,body.print-live-label footer,body.print-live-label #main>:not(#simulation),body.print-live-label #simulation>:not(#live),body.print-live-label #live>:not(#live-label-card){display:none!important}
+  body.print-live-label #live{border:0;margin:0;padding:0}
   body.print-live-label #live-label-card{border:0;display:block!important;max-width:102mm;margin:0;padding:0}
   body.print-live-label #live-label-card .live-note,body.print-live-label #live-print,body.print-live-label .live-input-code{display:none!important}
   body.print-live-label .live-label{margin-top:6mm}

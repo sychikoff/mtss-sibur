@@ -13,6 +13,7 @@ def main():
         print(f"Checking {path}", flush=True)
         subprocess.run([sys.executable, "-B", path, "--check"], cwd=ROOT, check=True)
     subprocess.run([sys.executable, "-B", "shift/make_report.py", "--check"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "-B", "shift/network_model.py", "--check"], cwd=ROOT, check=True)
     subprocess.run([sys.executable, "-B", "live_economics/build.py", "--check"], cwd=ROOT, check=True)
     for suite in ("research", "shift"):
         subprocess.run(

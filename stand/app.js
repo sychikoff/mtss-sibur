@@ -2,20 +2,30 @@
 
 (() => {
   const $ = id => document.getElementById(id);
-  const pages = ["live", "dispatch", "shift", "research", "project"];
   let stopOnNavigate = () => {};
   function navigate() {
-    const active = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : "shift";
+    const alias={desk:"dispatch",project:"implementation"};
+    const hash=location.hash.slice(1);
+    const target=alias[hash] || hash;
+    const active=target==="implementation"?"implementation":"simulation";
     stopOnNavigate();
-    for (const id of pages) $(id).hidden = id !== active;
+    $("simulation").hidden=active!=="simulation";
+    $("implementation").hidden=active!=="implementation";
+    const section=["live","dispatch","shift","research","network"].includes(target)?$(target):null;
+    if(section?.tagName==="DETAILS") section.open=true;
     for (const link of document.querySelectorAll(".mast nav a")) {
       if (link.hash === "#" + active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
-    document.title = ({live:"Последняя паллета",dispatch:"Диспетчерская",shift:"Смена у ворот",research:"Исследование",project:"О проекте"})[active] + " · Двойник отгрузки ПСВ";
-    window.scrollTo(0,0);
+    document.title = (active==="implementation"?"Внедрение":"Имитация") + " · Двойник отгрузки ПСВ";
+    requestAnimationFrame(()=>{if(section)section.scrollIntoView({block:"start"});else window.scrollTo(0,0);});
   }
   window.addEventListener("hashchange", navigate);
+  // A repeated link to a manually collapsed section does not fire hashchange.
+  document.addEventListener("click",event=>{
+    const a=event.target.closest("a[href^='#']");
+    if(a && a.hash && a.hash===location.hash) navigate();
+  });
   navigate();
   const data = window.MTS_DISPATCH;
   if (!data || !Array.isArray(data.shift?.episodes) || !data.shift.episodes.length) {

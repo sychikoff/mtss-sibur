@@ -56,5 +56,5 @@ while ([DateTime]::UtcNow -lt $deadline) {
     } catch { Start-Sleep -Seconds 2 }
 }
 if (-not $available) { throw 'The demo did not become ready at 127.0.0.1:18185. Inspect Docker Desktop > mts-dispatch-live.' }
-Write-Host ("Dispatcher: " + $origin + "/#live")
-if (-not $NoBrowser) { Start-Process ($origin + '/#live') }
+Write-Host ("Dispatcher: " + $origin + "/#simulation")
+if (-not $NoBrowser) { Start-Process ($origin + '/#simulation') }

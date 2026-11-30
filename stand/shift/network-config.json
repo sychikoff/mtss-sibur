@@ -1,0 +1,11 @@
+{
+  "scenario": "peak",
+  "posts": 20,
+  "shiftsPerYear": 250,
+  "targetRub": 100000000,
+  "referenceShipments": 300000,
+  "sources": {
+    "group": "https://www.sibur.ru/ru/ai/",
+    "hourRate": "https://2625777.ru/price"
+  }
+}

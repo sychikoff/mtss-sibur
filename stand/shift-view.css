@@ -1,4 +1,24 @@
 .page{scroll-margin-top:110px}
+.sim-intro{padding-bottom:14px}.sim-intro p{max-width:780px}
+.sim-index{display:flex;flex-wrap:wrap;gap:6px 22px;padding:12px 0 16px;border-block:1px solid var(--edge);margin:0 0 19px}
+.sim-index a{color:#315748;text-decoration:none;font-size:13px;font-weight:650}.sim-index a:hover{text-decoration:underline}
+.sim-section,.sim-disclosure{scroll-margin-top:85px}
+.sim-section-head{margin-bottom:9px}.sim-section-head h2{font-size:clamp(23px,2.1vw,33px);margin:0}
+.gate-head h3{margin:0;font:650 16px/1.3 Inter,system-ui}
+.sim-network,.sim-disclosure{margin-top:16px;padding:clamp(16px,2.1vw,28px)}
+.sim-disclosure{background:var(--card);border:1px solid var(--edge);border-radius:14px}
+.sim-disclosure>summary{cursor:pointer;font-size:clamp(17px,1.6vw,23px);font-weight:640;color:var(--ink);letter-spacing:-.03em}
+.sim-summary{margin:10px 0 16px;max-width:890px;color:var(--muted);font-size:14px;line-height:1.55}
+.network-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.network-heading h2{margin:5px 0}.network-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px 16px;margin:12px 0}
+.network-controls label{font-size:12px;font-weight:630;display:block;margin-bottom:4px}
+.network-controls input,.network-controls select{box-sizing:border-box;width:100%;min-width:0;padding:8px 9px;border:1px solid #b5c5b9;background:#fff;color:var(--ink);border-radius:6px;font:inherit;font-size:13px}
+.network-terms,.network-breakdown{padding:9px 0}
+.network-terms summary,.network-breakdown summary,.gate-manifest summary{font-weight:630;cursor:pointer;font-size:14px}
+.network-threshold{font-weight:640;font-size:15px;line-height:1.5}
+.gate-manifest{margin-top:12px;padding:14px 20px}.gate-manifest .gate-table-scroll{margin-top:9px;max-height:320px}
+.gate-manifest thead{position:sticky;top:0;background:var(--card);z-index:1}.gate-manifest .gate-table-scroll th:first-child{width:auto}
+@media(max-width:680px){.sim-section,.sim-disclosure{scroll-margin-top:100px}.sim-index{gap:7px 14px}.sim-index a{font-size:12px}.sim-disclosure{padding:14px 10px}.sim-network .gate-table-scroll table{min-width:530px}.gate-manifest{padding:14px}}
 .shift-link{display:inline-flex;gap:8px;margin-top:8px;font-size:13px;font-weight:650}
 .gate-intro{padding-bottom:20px}
 .gate-config,.gate-outcome,.gate-attribution{padding:clamp(16px,2.1vw,28px)}

@@ -88,9 +88,9 @@ async function check() {
     await page.locator("#gate-play").click();
     assert.ok((await page.locator("#gate-play").textContent()).includes("Продолжить"));
     await page.locator("#gate-finish").click();
-    await page.locator('.mast nav a[href="#dispatch"]').click();
-    assert.equal(await page.locator("#dispatch").isVisible(),true);
-    await page.locator('.mast a[href="#shift"]').click();
+    await page.locator('.sim-index a[href="#dispatch"]').click();
+    assert.equal(await page.locator("#dispatch").evaluate(n=>n.open),true);
+    await page.locator('.sim-index a[href="#shift"]').click();
     await page.setViewportSize({width:375,height:812});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.deepEqual(errors,[]);
