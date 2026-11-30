@@ -182,7 +182,7 @@
   }
   for(let i=0;i<episodes.length;i++){
     const opt=document.createElement("option");opt.value=i;
-    opt.textContent=String(i+1).padStart(2,"0")+" / "+episodes.length+(i===feature?" · пример":"");
+    opt.textContent=String(i+1).padStart(2,"0")+" / "+episodes.length+(i===feature?" · меняется порядок подачи":"");
     $("episode").append(opt);
   }
   $("episode").addEventListener("change",()=>setPair(Number($("episode").value)));

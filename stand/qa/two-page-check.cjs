@@ -17,6 +17,9 @@ async function check(){
     assert.ok(await page.locator("#simulation").isVisible());assert.ok(await page.locator("#implementation").isHidden());
     assert.equal(await page.locator("#gate-load").inputValue(),"peak");
     await page.locator(".sim-index a[href='#network']").click();
+    const solutionCopy = await page.locator("#network").innerText();
+    assert.match(solutionCopy, /СИБУР/);
+    assert.doesNotMatch(solutionCopy + await page.locator("#sim-example").textContent(), /пример(?:а|ом|ы)?\s+на\s+100|пиковая смена из примера|решение обратной задачи/iu);
     const first=page.locator("#network-cards strong").first();
     assert.equal(strip(await first.textContent()),"101,99млн₽");
     const defaults=await page.locator("#network-cards strong").allTextContents();

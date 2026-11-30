@@ -29,15 +29,15 @@
   <header class="mast"><div class="mast-inner">
     <a class="identity" href="#simulation" aria-label="Двойник отгрузки, имитация"><i class="brand-mark" aria-hidden="true"><b></b><b></b><b></b></i><span>Двойник отгрузки</span></a>
     <nav aria-label="Страницы сервиса"><a href="#simulation" aria-current="page">Имитация</a><a href="#implementation">Внедрение</a></nav>
-    <span class="mast-tag">Конкурсный прототип МТС</span>
+    <span class="mast-tag">Проект для МТС</span>
   </div></header>
   <main id="main" class="shell">
     <div id="error" class="error" role="alert" hidden></div>
     <section id="simulation" class="page" aria-labelledby="simulation-title">
-      <div class="intro sim-intro"><div class="kicker"><span class="dot-red"></span> СИБУР · отгрузка полимеров</div>
-        <h1 id="simulation-title">Имитация отгрузки</h1>
-        <p>Посмотрите, как готовность груза, опоздания машин и решения диспетчера меняют очередь и расходы. Затем перенесите результат одного поста на сеть.</p>
-        <a id="sim-example" class="shift-link" href="#network">Включить пример на 100 млн ₽ в год →</a>
+      <div class="intro sim-intro"><div class="kicker"><span class="dot-red"></span> СИБУР-Химпром · склад ПСВ в Перми</div>
+        <h1 id="simulation-title">Имитация отгрузки ПСВ</h1>
+        <p>Диспетчер видит готовность груза и время прибытия машины, выбирает следующую подачу и заранее запрашивает резерв. Сравните очередь за смену и годовые расходы СИБУРа на перевозку.</p>
+        <a id="sim-example" class="shift-link" href="#network">Открыть расчёт годового эффекта для СИБУРа →</a>
       </div>
       <nav class="sim-index" aria-label="В этой имитации"><a href="#shift">Смена и очередь</a><a href="#network">Экономика сети</a><a href="#live">Сканирование</a><a href="#dispatch">Машины А и Б</a><a href="#research">Методика</a></nav>
     <section id="shift" class="sim-section" aria-labelledby="gate-title">
@@ -110,11 +110,11 @@
       </div>
     </section>
     <section id="network" class="sim-section card sim-network" aria-labelledby="network-title">
-      <div class="network-heading"><div><div class="eyebrow">Экономика сети постов</div><h2 id="network-title">При каком масштабе окупится решение?</h2></div>
-        <button id="network-example" class="button secondary" type="button">Пример на 100 млн ₽/год</button></div>
-      <p class="gate-explanation">Сложите эффект постов с одинаковой нагрузкой. Каждый рейс можно включить в годовой объём только один раз.</p>
+      <div class="network-heading"><div><div class="eyebrow">Экономика сети постов погрузки</div><h2 id="network-title">Годовой эффект для СИБУРа</h2></div>
+        <button id="network-example" class="button secondary" type="button">Вернуть параметры проекта</button></div>
+      <p class="gate-explanation">В проектном расчёте складываются экономия на времени машин и изменение доплат за замены. Из суммы вычитается сопровождение каждого поста. Каждый рейс учитывается один раз.</p>
       <div id="network-content" hidden>
-        <div class="network-controls"><div><label for="network-source">Расчёт смены</label><select id="network-source"><option value="example">Пиковая смена из примера</option><option value="current">Выбранная смена диспетчера</option></select></div>
+        <div class="network-controls"><div><label for="network-source">Расчёт смены</label><select id="network-source"><option value="example">Проектная нагрузка сети</option><option value="current">Выбранная смена диспетчера</option></select></div>
           <div><label for="network-posts">Сопоставимых постов</label><input id="network-posts" type="number" step="1" min="1" required></div>
           <div><label for="network-shifts">Смен одного поста в год</label><input id="network-shifts" type="number" step="any" min="0" required></div>
           <div><label for="network-target">Целевой эффект, млн ₽/год</label><input id="network-target" type="number" step="any" min="0.000001" required></div>
@@ -122,13 +122,13 @@
         <details class="network-terms"><summary>Условия возврата стоимости времени</summary><div class="network-controls">
           <div><label for="network-capture">Доля снижения расходов, %</label><input id="network-capture" type="number" min="0" max="100" step="any" required></div>
           <div><label for="network-rate">Стоимость машино-часа, ₽</label><input id="network-rate" type="number" min="0" step="any" required></div>
-        </div><p class="gate-explanation">Доля показывает, какую часть стоимости высвобождённых часов СИБУР сможет вернуть через тариф или затраты собственного парка.</p></details>
+        </div><p class="gate-explanation">Для привлечённого транспорта эта доля определяет, какая часть стоимости высвобождённых часов вернётся СИБУРу через снижение тарифа или числа оплаченных часов.</p></details>
         <p id="network-status" class="gate-explanation" role="status" aria-live="polite"></p>
         <div id="network-output"><div id="network-cards" class="gate-fin-cards"></div>
           <p id="network-threshold" class="network-threshold"></p>
           <p id="network-volume" class="gate-explanation"></p><p id="network-hours" class="gate-explanation"></p><a class="shift-link" href="#shift">Перейти к очереди этой смены ↑</a>
           <details class="network-breakdown"><summary>Расчёт по слагаемым</summary><div class="gate-table-scroll"><table><caption class="sr">Вклад компонентов в эффект сети</caption><thead><tr><th>Компонент</th><th>Один пост</th><th>Вся сеть</th><th>Из сети - добавление геосигнала</th></tr></thead><tbody id="network-drivers"></tbody></table></div><p id="network-method" class="gate-explanation"></p></details>
-          <p class="gate-explanation">Модельный сценарий сети. Для оценки площадки нужны её уникальные рейсы, счета перевозчиков и смета эксплуатации. <a href="#implementation">Как проверить на пилоте →</a></p>
+          <p class="gate-explanation">На пилоте закупки и логистика сверяют расчёт с реестром рейсов, счетами перевозчиков и стоимостью сопровождения поста. <a href="#implementation">Порядок внедрения →</a></p>
           <div class="downloads"><a href="https://www.sibur.ru/ru/ai/" target="_blank" rel="noopener">Масштаб автоперевозок СИБУРа ↗</a><a href="https://2625777.ru/price" target="_blank" rel="noopener">Стоимость машино-часа в Перми ↗</a></div>
         </div>
       </div>

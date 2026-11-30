@@ -41,20 +41,20 @@ window.mountNetworkCase=function(getSelection,applyExampleShift){
     }
     if(!Number.isFinite(result.network.netRub)){el("status").textContent="Экономика сети недоступна для этих вводных.";el("output").hidden=true;return;}
     const base=study.scenarios.find(s=>s.id===id);
-    el("status").textContent="Профиль потока - "+base.label+". Полный комплект включает готовность груза, окна, резерв транспорта и геосигнал.";
+    el("status").textContent="Нагрузка - "+base.label+". В расчёте час машины стоит "+fmt(result.hourRate)+" ₽. В экономию СИБУРа включено "+fmt(result.capture*100,2)+"% стоимости высвобождённых часов.";
     const {perPost,network,geo,thresholds}=result;
     const cards=document.createDocumentFragment();
-    card(cards,"После эксплуатации за год",money(network.netRub),"Первый год с подключением - "+money(network.year1Rub)+".");
-    card(cards,"Валовая экономия за год",money(network.grossRub),"Эксплуатация сети - "+money(network.opexRub)+"/год.");
-    card(cards,"Из результата сети даёт геосигнал МТС",money(geo.netRub),"Дополнительный эффект поверх трёх уже работающих модулей, после платы за геосигнал.");
+    card(cards,"Расчётный эффект после сопровождения",money(network.netRub),"Первый год с учётом подключения - "+money(network.year1Rub)+".");
+    card(cards,"Экономия до расходов на сопровождение",money(network.grossRub),"Сопровождение всех постов - "+money(network.opexRub)+" в год.");
+    card(cards,"В том числе вклад геосигнала МТС",money(geo.netRub),"Прирост к трём складским и диспетчерским модулям с учётом платы за геосигнал.");
     el("cards").replaceChildren(cards);
     const count=thresholds.posts;
-    el("threshold").textContent=(network.netRub>=p.targetRub?"Сценарий достигает цели ":"До цели ")+money(p.targetRub)+
+    el("threshold").textContent=(network.netRub>=p.targetRub?"Расчётный эффект достигает цели ":"До цели ")+money(p.targetRub)+
       (network.netRub>=p.targetRub?" в год.":" в год не хватает "+money(p.targetRub-network.netRub)+".")+
       (count==null?" При этих условиях увеличение числа постов не даёт целевого результата.":" Минимум постов с таким потоком - "+fmt(count)+".");
     el("volume").textContent=fmt(result.tripsPerShift)+" рейсов за смену × "+fmt(result.shiftsPerYear,3)+" смен × "+
       fmt(result.posts)+" постов = "+fmt(result.networkTrips,1)+" рейсов в год. Это "+fmt(result.referenceShare*100,1)+
-      "% от ориентира в "+fmt(limits.referenceShipments)+" автомобильных отправок группы. Реальный охват подтверждается по уникальным номерам рейсов.";
+      "% относительно ориентира в "+fmt(limits.referenceShipments)+" автомобильных отправок группы. Охват проектных постов сверяется по уникальным номерам рейсов.";
     if(result.referenceShare>1) el("volume").textContent+=" Введённый объём превышает этот ориентир.";
     const example=study.examples[id];
     const clock=minutes=>{
@@ -86,7 +86,7 @@ window.mountNetworkCase=function(getSelection,applyExampleShift){
     }
     el("drivers").replaceChildren(rows);
     el("method").textContent="Среднее ожидание в одной смене "+fmt(result.beforeWaitMin,2)+" → "+fmt(result.afterWaitMin,2)+
-      " мин/рейс по серии из "+fmt(result.replications)+" смен. Вклад геосигнала уже входит в результат сети. 95% интервал чистого годового эффекта: "+
+      " мин/рейс по серии из "+fmt(result.replications)+" смен. Вклад геосигнала уже входит в результат сети. 95%-й интервал расчётного годового эффекта - "+
       network.netCI.map(v=>money(v)).join(" … ")+".";
     if(thresholds.capture!==null) el("method").textContent+=" Для достижения цели при выбранном числе постов нужно вернуть "+
       fmt(thresholds.capture*100,2)+"% стоимости высвобождённых часов.";

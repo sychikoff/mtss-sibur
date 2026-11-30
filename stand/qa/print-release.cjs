@@ -24,6 +24,11 @@ async function print() {
     await page.locator("#gate-finish").click();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({path: path.join(output,"MTS-Dispatch-preview.png")});
+    await page.goto(pathToFileURL(path.join(output,"MTS-Dispatch.html")).href + "#network");
+    await page.locator("#network-example").click();
+    await page.locator("#network-cards strong").first().waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator("#network").screenshot({path:path.join(output,"MTS-Network.png"),animations:"disabled"});
   } finally { await browser.close(); }
 }
 print().catch(error => { console.error(error); process.exitCode = 1; });

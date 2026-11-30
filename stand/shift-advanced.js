@@ -38,7 +38,7 @@ window.mountShiftSettings = function ({trips, onResult, onReset}) {
       entries.push(inp);
     } else if (field.type === "weights") {
       const inp = element("input",values);
-      inp.type="text"; inp.autocomplete="off"; inp.placeholder="Например, 1 2 3 2";
+      inp.type="text"; inp.autocomplete="off"; inp.placeholder="1 2 3 2";
       entries.push(inp);
     } else {
       const count = field.type === "range" ? 2 : 1;
