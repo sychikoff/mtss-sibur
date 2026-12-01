@@ -31,7 +31,7 @@ async function check(){
     await fill("trips",23);await fill("annual_trips",4600);await fill("replications",4);
     await fill("engine-geo_coverage",0);await fill("engine-paper_check_range_min",12);
     await fill("engine-paper_check_range_min-1",15);await fill("prices-urgent_rub",18000);
-    await fill("detention-market-rate",1777);await fill("detention-resource-capture",37);
+    await fill("detention-market-rate",1777);await fill("prices-otif_penalty_rub",370);
     await fill("engine-slot_period_weights","1 2 3");
     const send=()=>page.locator("#gate-advanced-run").click();
     const pending=page.waitForResponse(r=>r.url().endsWith("/api/shift/simulate"));
@@ -46,13 +46,13 @@ async function check(){
     assert.ok((await page.locator("#gate-analyse-note").textContent()).replace(/\s/g,"").includes("4600"));
     assert.ok((await page.locator("#gate-contract").textContent()).replace(/\s/g,"").includes("18000"));
     assert.deepEqual(study.customValues["engine.slot_period_weights"],[1,2,3]);
-    assert.equal(study.customValues["detention.resource.capture"],0.37);
+    assert.equal(study.customValues["prices.otif_penalty_rub"],370);
     await page.locator("#network-source").selectOption("current");
     const netCards=page.locator("#network-cards strong");
     assert.ok(await page.locator("#network-output").isVisible(),await page.locator("#network-status").textContent());
     assert.equal(await page.locator("#network-shifts").inputValue(),"200");
-    assert.equal(await page.locator("#network-capture").inputValue(),"37");
-    assert.equal(await netCards.last().textContent(),"-2,4 млн ₽");
+    assert.equal(await page.locator("#network-sla").inputValue(),"370");
+    assert.equal(await netCards.last().textContent(),"0 млн ₽");
     for (const mask of [0,7,15]) {
       await page.locator("#gate-preset").selectOption(String(mask));
       const row=sc.rows.find(r=>r.mask===mask);
@@ -66,8 +66,8 @@ async function check(){
     await page.locator("#gate-price-profile").selectOption("market");
     assert.ok((await page.locator("#gate-price-rule").textContent()).includes("1777"));
     assert.equal(await page.locator("#gate-price-scope a").count(),0);
-    await page.locator("#gate-price-profile").selectOption("capacity");
-    assert.equal(await page.locator("#gate-capture").inputValue(),"0.37");
+    assert.equal(await page.locator("#network-coverage").inputValue(),"0");
+    assert.ok(await page.locator("#network-coverage").isDisabled());
     assert.ok(await page.locator("[data-published-downloads]").first().isHidden());
     const saved=page.waitForEvent("download");
     await page.locator("#gate-custom-json").click();

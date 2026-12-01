@@ -14,7 +14,9 @@ def read(path):
 
 
 def data():
-    c, s, ep = read(SHIFT / "config.json"), read(SHIFT / "results/summary.json"), read(ROOT / "episode.json")
+    c, ep = read(SHIFT / "config.json"), read(ROOT / "episode.json")
+    network_js = (SHIFT / "network-data.js").read_text(encoding="utf-8")
+    defaults = json.loads(network_js.partition("=")[2].strip().removesuffix(";"))["defaults"]
     site, prices, det = c["site"], c["prices"], c["detention"]
     fields = []
     def field(key, label, value, unit, group, status, check, lower=0, upper=None, source=""):
@@ -29,6 +31,14 @@ def data():
           "Привязать рейс к фактической рампе.",upper=100)
     field("payload","Вес груза на рейс",site["tons_per_truck"],"т/рейс",sitegroup,"Допущение",
           "Разделить вес по автовесам на число уникальных рейсов.",lower=0.01)
+    loads_by_id = {item["id"]:item["trips"] for item in c["scenarios"]}
+    group = "Состав сети"
+    for tier in defaults["tiers"]:
+        label = f'Группа {tier["tier"]} ({loads_by_id[tier["scenario"]]} за смену)'
+        field("posts" + tier["tier"], label + " - число постов", tier["posts"], "постов", group,
+              "Допущение", "Включать посты с самостоятельным потоком. Каждая машина учитывается один раз.", upper=100000)
+        field("shifts" + tier["tier"], label + " - смен на пост", tier["shiftsPerYear"], "смен/год", group,
+              "Допущение", "Сверить частоту смен этой плотности с журналом рампы.")
     scan = "Событие последней паллеты"
     field("manualLag","Время до ручного подтверждения A",ep["manualConfirmMinute"]-ep["decisionMinute"],"мин",scan,
           "Условие демонстрации","Замерить от физической комплектности до получения ручного подтверждения диспетчером.",upper=180)
@@ -44,46 +54,40 @@ def data():
           "Проверить тариф для направления, налоговую базу и округление. Здесь расчёт по минутам.",source=det["market"]["source"])
     field("claimPaidPct","Доля подтверждённых и оплаченных требований",det["claim_share"]*100,"%",scan,"Допущение",
           "Прямую экономию даёт изменение счёта заказчика после возмещений.",upper=100)
-    group = "Стоимость времени машины"
-    field("hourRate","Цена машино-часа",det["resource"]["rate_mid"],"₽/ч",group,"Середина пермского диапазона 2 400-3 500 ₽/ч",
-          "20-тонная машина, наличная цена без НДС. Запросить цену за фактически закупаемые часы.",source=det["resource"]["source"])
-    field("capturePct","Возвращаемая заказчику доля стоимости часов",det["resource"]["capture"]*100,"%",group,"Допущение",
-          "Зафиксировать скидку или отмену оплачиваемого блока. Если договор не меняется, ввести 0%.",upper=100)
-    group = "Доплаты за замены в модели полной смены"
-    field("urgentRub","Надбавка к обычному тарифу за срочную замену",prices["urgent_rub"],"₽/замена",group,"Допущение",
-          "Брать сумму сверх обычной перевозки из счёта.")
-    field("advanceRub","Надбавка за заранее вызванную замену",prices["scheduled_rub"],"₽/замена",group,"Допущение",
-          "Учесть оплаченные вызовы и отмены за год.")
-    field("payerPct","Доля доплат СИБУРа после возмещений",prices["realized_share"]*100,"%",group,"Допущение",
-          "Уточнить у закупок, кто в итоге несёт расходы.",upper=100)
-    loads = {}
-    for level in s["scenarios"]:
-        values = {}
-        for pivot in ("full","geo"):
-            result = level["contrasts"][pivot]
-            scale = 1000 / result["annual_trips"]
-            values[pivot+"Urgent"] = result["annual_urgent_saved"]*scale
-            values[pivot+"Planned"] = result["annual_scheduled_added"]*scale
-            values[pivot+"Wait"] = result["wait_saving_min"]
-        loads[level["id"]] = values
-    for pivot,label in [("full","Весь комплект"),("geo","Прирост геосигнала")]:
-        for suffix, title, unit in [
-                ("Urgent","предотвращённые срочные замены","на 1 000 рейсов"),
-                ("Planned","дополнительные плановые замены","на 1 000 рейсов"),
-                ("Wait","сокращение очереди","мин/рейс")]:
-            key = pivot+suffix
-            field(key,label+" - "+title,loads["site"][key],unit,group,"Разность модельных прогонов",
-                  "1 024 одинаковых смены в каждом режиме. Выбор нагрузки подставляет её собственную оценку.",
-                  lower=-1000)
+    group = "Экономика смены"
+    field("urgentRub", "Доплата за срочную замену", prices["urgent_rub"], "₽/замена", group, "Допущение",
+          "Сверить доплату сверх базовой перевозки с оплаченными счетами.")
+    field("advanceRub", "Доплата за плановую замену", prices["scheduled_rub"], "₽/замена", group, "Допущение",
+          "Учесть оплаченные вызовы и отмены в реестре замен.")
+    field("payerPct", "Доля доплат за замены, которую несёт СИБУР", prices["realized_share"] * 100, "%", group,
+          "Допущение", "Учитывать суммы после возмещений перевозчика.", upper=100)
+    field("shiftClaimPct", "Доля оплачиваемых требований по выбранному договору", det["claim_share"] * 100,
+          "%", group, "Допущение", "Сверить подтверждённые претензии с фактическими выплатами. При общем профиле Перми в рассчитанных сменах выставляемого простоя нет.", upper=100)
+    field("crewRate", "Час сверхурочной работы всей бригады", defaults["crewRate"], "₽/ч", group,
+          "Допущение", "Сверить дополнительную оплату погрузчиков и персонала ворот по табелям. При фиксированной оплате ввести 0.")
+    field("otifRub", "Отдельные расходы на одно позднее отправление", defaults["otifRub"], "₽/отправление", group,
+          "Оценка риска SLA", "Ввести среднюю сумму по всем опозданиям с учётом оплачиваемой доли. Исключить доплаты за замену, простой и сверхурочные. При отсутствии расходов ввести 0.")
+    group = "Условия будущего тендера"
+    field("freightRub", "Базовая ставка рейса", defaults["freightRub"], "₽/рейс", group,
+          "Допущение", "Использовать тариф без отдельно учтённых доплат, простоя и штрафов.")
+    field("tenderPct", "Снижение базовой ставки при новом тендере", defaults["tenderPct"], "%", group,
+          "Допущение", "Сверить с сопоставимыми тендерными предложениями. При действующей ставке указать 0.", upper=100)
+    field("eligibleFreightPct", "Доля рейсов подходящего направления в тендере", defaults["eligibleFreightShare"] * 100,
+          "%", group, "Допущение", "Сверить перечень загруженных направлений и исключить повторы одного рейса.", upper=100)
+    group = "Затраты СИБУРа на внедрение"
+    field("integrationSharedRub", "Общая интеграция для сети", defaults["integrationSharedRub"], "₽ однократно",
+          group, "Допущение", "SAP EWM / AXELOT YMS, проверка событий ZIIoT и электронные документы. Уточнить со службами ИТ и закупок.")
+    field("integrationPerPostRub", "Настройка интеграции и обучение на посту", defaults["integrationPerPostRub"], "₽/пост",
+          group, "Допущение", "Сверить трудоёмкость привязки ворот, приёмочных испытаний и обучения.")
     group = "Расходы по модулям"
     for key, short, name in [("warehouse","Warehouse","Готовность груза"),("slot","Slots","Управление окнами"),
                              ("reserve","Reserve","Резерв транспорта"),("geo","Geo","Геосигнал МТС")]:
         field("fee"+short,name+" - сопровождение",prices["annual_fee_rub"][key],"₽/год",group,
-              "Сценарная смета","Для сканирования с окнами учитываются первые два модуля. Для полного комплекта все четыре.")
+              "Сценарная смета","Ежегодная плата за один пост с этим модулем.")
         field("initial"+short,name+" - однократное подключение",prices["initial_cost_rub"][key],"₽",group,
-              "Сценарная смета","Подставить стоимость внедрения по КП с интеграцией и пусконаладкой.")
+              "Сценарная смета","Уточнить стоимость подключения поставщиком. Внутренние расходы заказчика учтены отдельно.")
     perm = {**det["perm"], "window_min":det["window_min"],"opening":8*60}
-    return {"episode":ep, "fields":fields,"loads":loads,"perm":perm}
+    return {"episode":ep, "fields":fields, "perm":perm, "scenarios":c["scenarios"]}
 
 
 HEADINGS = ["Группа","Параметр","Значение","Единица","Статус / основание","Что проверить","Источник","Ключ"]
@@ -100,7 +104,18 @@ def files():
         writer.writerow([f["group"],f["label"],format(f["value"],".12g").replace(".",","),f["unit"],
                          f["status"],f["check"],f["source"],f["id"]])
     template = (ROOT / "drivers.template.html").read_text(encoding="utf-8")
-    html = template.replace("/* $INPUTS */", inputs).replace("/* $CALC */", (ROOT / "live-calc.js").read_text(encoding="utf-8"))
+    study = read(SHIFT / "results/summary.json")
+    # A pricing worksheet needs all paired measurements but none of the replay frames.
+    study.pop("example", None)
+    study["examples"] = {key: {k:v for k,v in sample.items() if k != "variants"}
+                         for key, sample in study["examples"].items()}
+    study_script = "globalThis.MTS_SHIFT=" + json.dumps(study, ensure_ascii=False, separators=(",",":")).replace("<","\\u003c") + ";"
+    scripts = {"INPUTS": inputs, "CALC": (ROOT / "live-calc.js").read_text(encoding="utf-8"),
+               "STUDY": study_script, "DATA": (SHIFT / "network-data.js").read_text(encoding="utf-8"),
+               "NETWORK": (SHIFT / "network.js").read_text(encoding="utf-8")}
+    html = template
+    for key, script in scripts.items():
+        html = html.replace("/* $" + key + " */", script)
     return {"drivers.html":html.encode(),"drivers.csv":csvdata.getvalue().encode("utf-8-sig"),"live-inputs.js":inputs.encode()}
 
 

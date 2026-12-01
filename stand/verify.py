@@ -15,6 +15,7 @@ def main():
     subprocess.run([sys.executable, "-B", "shift/make_report.py", "--check"], cwd=ROOT, check=True)
     subprocess.run([sys.executable, "-B", "shift/network_model.py", "--check"], cwd=ROOT, check=True)
     subprocess.run([sys.executable, "-B", "live_economics/build.py", "--check"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "-B", "briefing/refresh.py", "--check"], cwd=ROOT, check=True)
     for suite in ("research", "shift"):
         subprocess.run(
             [sys.executable, "-B", "-m", "unittest", "discover", "-p", "test_*.py"],

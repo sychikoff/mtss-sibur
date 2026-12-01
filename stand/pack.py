@@ -14,6 +14,7 @@ INLINE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^\s)]+\))")
 
 
 def inline(text):
+    text = re.sub(r"<!--/?case(?::[\w.]+)?-->", "", text)
     def format_part(part):
         if part.startswith("**") and part.endswith("**"):
             return "<strong>" + html.escape(part[2:-2]) + "</strong>"
@@ -121,21 +122,31 @@ def standalone(dossier):
     manual_src = json.dumps(manual, ensure_ascii=False).replace("<", r"\u003c")
     quickstart_src = json.dumps(quickstart, ensure_ascii=False).replace("<", r"\u003c")
     dossier_src = json.dumps(dossier, ensure_ascii=False).replace("<", r"\u003c")
-    shift_report = document("shift/REPORT.md", "Сквозная очередь и экономика площадки", "Отчёт о смене")
-    shift_report = shift_report.replace('href="results/', 'href="shift/results/')
-    for href in re.findall(r'href="(shift/results/[^"]+\.(?:csv|json))"', shift_report):
-        attachments[href] = data_url(ROOT / href)
+    def portable_shift_document(source, title):
+        # srcdoc resolves relative URLs against the single HTML. Normalize shift/
+        # document links once, preserving downloads and the enclosing modal.
+        content = document("shift/" + source, title, "Диспетчерская")
+        doc_aliases = {"shift/REPORT.md": "shift/report.html",
+                       "research/README.md": "research/method.html"}
+        def normalize(match):
+            href = match.group(1)
+            if href.startswith(("http:", "https:", "#")):
+                return match.group(0)
+            target = (ROOT / "shift" / href).resolve()
+            path = target.relative_to(ROOT).as_posix()
+            if not target.is_file():
+                raise ValueError(f"Broken link in {source}: {href}")
+            if target.suffix.lower() in (".csv", ".json", ".py", ".cjs") and path not in attachments:
+                attachments[path] = data_url(target)
+            return '<a href="' + doc_aliases.get(path, path) + '"'
+        return re.sub(r'<a href="([^"]+)"', normalize, content)
+
+    shift_report = portable_shift_document("REPORT.md", "Сквозная очередь и экономика площадки")
     shift_src = json.dumps(shift_report, ensure_ascii=False).replace("<", r"\u003c")
-    modules = document("shift/MODULES.md", "Реализация модулей", "Готовность прототипа")
-    modules = modules.replace('href="../research/README.md"', 'href="research/method.html"')
-    modules = modules.replace('href="../show.html"', 'href="show.html"')
-    for path in re.findall(r'href="(results/[^"]+\.csv)"', modules):
-        release_path = "shift/" + path
-        modules = modules.replace('href="' + path + '"', 'href="' + release_path + '"')
-        attachments[release_path] = data_url(ROOT / release_path)
-    modules = re.sub(r'<a href="[^"]+\.(?:py|cjs)">([^<]+)</a>',
-                     lambda m: m.group(1) + " (в ZIP-комплекте)", modules)
+    modules = portable_shift_document("MODULES.md", "Реализация модулей")
     modules_src = json.dumps(modules, ensure_ascii=False).replace("<", r"\u003c")
+    network_report = portable_shift_document("network-report.md", "Экономика сети постов")
+    network_src = json.dumps(network_report, ensure_ascii=False).replace("<", r"\u003c")
     show = document("live/SHOW.md", "Последняя паллета", "Сценарий показа")
     show_src = json.dumps(show, ensure_ascii=False).replace("<", r"\u003c")
     driver_page = (ROOT / "live_economics" / "drivers.html").read_text(encoding="utf-8-sig")
@@ -144,7 +155,7 @@ def standalone(dossier):
 <button id="portable-close" type="button" style="float:right;margin:8px 16px;padding:8px 16px;cursor:pointer">Закрыть</button>
 <iframe title="Документация" style="width:100%;height:calc(100% - 55px);border:0"></iframe></dialog>
 <script>
-const portableDocs = {{"project.html":{dossier_src},"README.md":{quickstart_src},"research/README.md":{manual_src},"research/method.html":{manual_src},"shift/report.html":{shift_src},"shift/modules.html":{modules_src},"show.html":{show_src},"live_economics/drivers.html":{drivers_src}}};
+const portableDocs = {{"project.html":{dossier_src},"README.md":{quickstart_src},"research/README.md":{manual_src},"research/method.html":{manual_src},"shift/report.html":{shift_src},"shift/network-report.md":{network_src},"shift/modules.html":{modules_src},"show.html":{show_src},"live_economics/drivers.html":{drivers_src}}};
 const portableDownloads = {json.dumps(attachments)};
 const docDialog = document.getElementById("portable-dossier");
 const docFrame = docDialog.querySelector("iframe");
@@ -207,7 +218,7 @@ def build(output, include_pdf=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path)
+    parser.add_argument("output", nargs="?", type=Path, default=ROOT.parent / "demo")
     parser.add_argument("--include-pdf", action="store_true", help="Add the printed PDF from the output folder")
     args = parser.parse_args()
     build(args.output, args.include_pdf)

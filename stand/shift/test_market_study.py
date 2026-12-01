@@ -9,14 +9,13 @@ from market_study import attach_market
 
 class MarketStudyTest(unittest.TestCase):
     def setUp(self):
-        # Two shifts, 100 eligible trips/year, ten trips/day. The price of
-        # one hour and all fees are deliberately artificial for hand checking.
+        # Two shifts, 100 eligible trips/year, ten trips/day. Rates are artificial.
         self.cfg = {
-            "prices": {"urgent_rub": 1000, "scheduled_rub": 200, "realized_share": 0.5},
+            "prices": {"urgent_rub": 1000, "scheduled_rub": 200, "realized_share": 0.5,
+                       "crew_overtime_rate_rub_per_h":2000, "otif_penalty_rub":300},
             "detention": {
                 "claim_share": 0.5, "market_extra_min": 60,
                 "perm": {"label": "Perm"}, "nknh": {"label": "NKNH"}, "market": {"label": "Market"},
-                "resource": {"rate_low": 100, "rate_mid": 200, "rate_high": 300, "capture": 0.25},
             },
         }
         self.reps = []
@@ -25,6 +24,7 @@ class MarketStudyTest(unittest.TestCase):
             for mask in range(16):
                 treatment = 2 if mask == 15 else 1 if mask == 7 else 0
                 rep[mask] = {
+                    "overtime_min":30-treatment, "late_trips":3-treatment,
                     "trips": 10, "wait_min": 300 - treatment*60*(i+1),
                     "urgent_calls": 2 - treatment*(i == 0), "scheduled_calls": treatment,
                     "det_perm": 100 - treatment*20, "det_nknh": 200 + treatment*10,
@@ -62,17 +62,11 @@ class MarketStudyTest(unittest.TestCase):
         self.assertEqual(sc["byMask"]["0"]["profiles"]["market"]["saving_ci"], [0,0])
         self.assertLess(market["saving_ci"][0], market["saving_ci"][1])
 
-    def test_captured_capacity_substitutes_for_claim(self):
-        sc, unused = self.run_market()
-        full = sc["full"]
-        self.assertAlmostEqual(full["hours"], 30)
-        self.assertAlmostEqual(full["capacity_mid_m"], 30*200/1e6)
-        self.assertAlmostEqual(full["capacity_captured_m"], 30*200*0.25/1e6)
-        self.assertAlmostEqual(full["net_capacity_m"], 0.004 - 40*10*0.5/1e6 + 30*200*0.25/1e6)
-        self.cfg["detention"]["resource"]["capture"] = 0
-        sc, unused = self.run_market()
-        self.assertEqual(sc["full"]["capacity_captured_m"], 0)
-        self.assertGreater(sc["full"]["capacity_mid_m"], 0)
+    def test_waiting_is_a_physical_metric_only(self):
+        sc, rows = self.run_market()
+        self.assertAlmostEqual(sc["full"]["hours"], 30)
+        self.assertNotIn("capacity_captured_m", sc["full"])
+        self.assertTrue(all("net_capacity_m" not in row for row in rows))
 
     def test_zero_claim_share_and_invalid_inputs(self):
         self.cfg["detention"]["claim_share"] = 0
@@ -81,7 +75,7 @@ class MarketStudyTest(unittest.TestCase):
         self.assertGreater(market["billed_before_m"], 0)
         self.assertEqual(market["saving_m"], 0)
         self.assertEqual(market["net_m"], 0.004)
-        self.cfg["detention"]["resource"]["capture"] = 1.5
+        self.cfg["detention"]["claim_share"] = 1.5
         with self.assertRaises(ValueError):
             self.run_market()
 

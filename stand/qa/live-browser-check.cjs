@@ -84,6 +84,7 @@ async function check() {
     assert.equal(await page.locator("#live-gate").textContent(),"Машина А");
     assert.match(await page.locator("#live-reason").textContent(),/10:00/);
     assert.deepEqual(await page.locator("#live-money b").allTextContents(),["16 машино-мин","495 ₽","0 ₽"]);
+    assert.match(await page.locator("#live-finance-scope").innerText(),/переработка бригады/);
     assert.equal(await page.locator("#live-event-list li").count(),2);
     await page.setViewportSize({width:320,height:780});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=320));

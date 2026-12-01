@@ -53,6 +53,24 @@ def fee(mask, prices, kind="annual_fee_rub"):
     return sum(prices[kind][name] for name in members(mask))
 
 
+def tender_credit(mask, trips, prices):
+    """Tender pricing concerns only eligible base freight, independently of late fees."""
+    if mask & 1 and trips >= prices["tender_min_trips_per_shift"]:
+        return (trips * prices["avg_trip_freight_rub"] * prices["tender_compression_pct"] / 100
+                * prices["eligible_freight_share"])
+    return 0.0
+
+
+def shift_cost(row, mask, prices):
+    """Variable cost per serviced shift. The customer's operating costs have separate payees."""
+    return (prices["realized_share"] * (prices["urgent_rub"] * row["urgent_calls"]
+                                        + prices["scheduled_rub"] * row["scheduled_calls"])
+            + prices["claim_share"] * row["det_perm"]
+            + prices["crew_overtime_rate_rub_per_h"] * row["overtime_min"] / 60
+            + prices["otif_penalty_rub"] * row["late_trips"]
+            - tender_credit(mask, row["trips"], prices))
+
+
 def contrast(reps, before, after, annual, prices):
     """Monetize paired physical deltas on the same simulated shift."""
     shifts = annual / reps[0][before]["trips"]
@@ -65,6 +83,8 @@ def contrast(reps, before, after, annual, prices):
     urgent = []
     scheduled = []
     detention = []
+    overtime = []
+    late = []
     waits = []
     for paired in reps:
         old, new = paired[before], paired[after]
@@ -72,8 +92,9 @@ def contrast(reps, before, after, annual, prices):
         scheduled.append(new["scheduled_calls"] - old["scheduled_calls"])
         detention.append((old["det_perm"] - new["det_perm"]) * prices["claim_share"])
         waits.append((old["wait_min"] - new["wait_min"]) / old["trips"])
-        cash = share * (unit_urgent * urgent[-1] - unit_scheduled * scheduled[-1])
-        cash += detention[-1]
+        overtime.append((old["overtime_min"] - new["overtime_min"]) / 60)
+        late.append(old["late_trips"] - new["late_trips"])
+        cash = shift_cost(old, before, prices) - shift_cost(new, after, prices)
         gross.append(cash * shifts / 1e6)
     gross_lo, gross_hi = ci95(gross)
     gross_m = st.mean(gross)
@@ -82,6 +103,11 @@ def contrast(reps, before, after, annual, prices):
     scheduled_added = st.mean(scheduled) * shifts
     yearly_detention = st.mean(detention) * shifts
     net_before_share = unit_urgent * urgent_saved - unit_scheduled * scheduled_added
+    annual_ot = st.mean(overtime) * shifts * prices["crew_overtime_rate_rub_per_h"]
+    annual_otif = st.mean(late) * shifts * prices["otif_penalty_rub"]
+    trip_count = reps[0][before]["trips"]
+    annual_tender = (tender_credit(after, trip_count, prices) - tender_credit(before, trip_count, prices)) * shifts
+    other_gains = yearly_detention + annual_ot + annual_otif + annual_tender
     return {
         "before": before, "after": after, "annual_trips": annual, "equivalent_shifts": shifts,
         "gross_m": gross_m, "gross_ci": [gross_lo, gross_hi], "net_m": net,
@@ -89,15 +115,17 @@ def contrast(reps, before, after, annual, prices):
         "running_cost_m": fee_delta / 1e6, "initial_cost_m": capex_delta / 1e6,
         "year1_m": net - capex_delta / 1e6,
         "annual_hours_m": yearly_detention / 1e6,
+        "annual_overtime_m": annual_ot / 1e6, "annual_otif_m": annual_otif / 1e6,
+        "annual_tender_m": annual_tender / 1e6, "hard_cash_net_m": net - annual_tender / 1e6,
         "annual_urgent_m": urgent_saved * unit_urgent * share / 1e6,
         "annual_scheduled_m": -scheduled_added * unit_scheduled * share / 1e6,
         "annual_urgent_saved": urgent_saved, "annual_scheduled_added": scheduled_added,
         "wait_saving_min": st.mean(waits), "urgent_saving": st.mean(urgent),
         "scheduled_change": st.mean(scheduled),
         "break_even_recurring_fee_rub": gross_m * 1e6,
-        "break_even_urgent_rub": (fee_delta + scheduled_added * unit_scheduled * share - yearly_detention) /
+        "break_even_urgent_rub": (fee_delta + scheduled_added * unit_scheduled * share - other_gains) /
                                   (urgent_saved * share) if urgent_saved * share > 0 else None,
-        "break_even_realized_share": (fee_delta - yearly_detention) / net_before_share if net_before_share > 0 else None,
+        "break_even_realized_share": (fee_delta - other_gains) / net_before_share if net_before_share > 0 else None,
     }
 
 
@@ -115,9 +143,7 @@ def allocate(reps, annual, prices):
         weights = [(mask, 1/(n * math.comb(n-1, mask.bit_count())))
                    for mask in MASKS if not mask & bit]
         for rep in reps:
-            costs = {mask: scale * (prices["realized_share"] *
-                     (prices["urgent_rub"] * row["urgent_calls"] + prices["scheduled_rub"] * row["scheduled_calls"])
-                     + prices["claim_share"] * row["det_perm"])
+            costs = {mask: scale * shift_cost(row, mask, prices)
                      for mask, row in rep.items()}
             shapley.append(sum((costs[mask] - costs[mask | bit])*w for mask, w in weights))
             leaves.append(costs[ALL ^ bit] - costs[ALL])
@@ -162,6 +188,21 @@ def compact(item):
     return round(item, 8) if isinstance(item, float) else item
 
 
+def trip_metrics(shift, mask, cfg, billing, *, show=False):
+    row = simulate(shift, members(mask), cfg, timeline=True)
+    totals = dict.fromkeys(("det_perm", "det_nknh", "det_market", "det_market_extra", "dwell_min"), 0.0)
+    for trip in row["timeline"]:
+        arrival, slot, end = trip["arrival_min"], trip["slot_min"], trip["end_min"]
+        costs = per_trip(arrival, slot, end, billing)
+        costs["market_extra"] = per_trip(arrival, slot, end + billing["market_extra_min"], billing)["market"]
+        for profile, value in costs.items():
+            totals["det_" + profile] += value
+            if show:
+                trip["det_" + profile] = value
+        totals["dwell_min"] += trip["dwell_min"]
+    return {**{k: row[k] for k in KEYS}, **totals}, row
+
+
 def run_study(config, *, summary_only=False):
     billing = config["detention"]
     prices = {**config["prices"], "claim_share": billing["claim_share"]}
@@ -176,7 +217,7 @@ def run_study(config, *, summary_only=False):
     ex_seed = seeds[config["example_replication"]]
     examples = {s["id"]: {"seed": ex_seed, "openingHour": config.get("opening_hour", 8), "shiftMinutes": base_cfg["shift_minutes"],
                           "scenario": s["id"], "variants": {}} for s in config["scenarios"]}
-    out = {"schema": 1, "primaryScenario": primary, "exampleScenario": example_scenario,
+    out = {"schema": 2, "primaryScenario": primary, "exampleScenario": example_scenario,
            "replications": n, "modules": [{"id": name, "label": LABELS[name], "bit": 1 << i}
                                           for i, name in enumerate(MODULES)],
            "site": config["site"], "engineParameters": base_cfg, "example": examples[example_scenario],
@@ -185,12 +226,22 @@ def run_study(config, *, summary_only=False):
            "tariffs": {"annualTrips": annual,
                       "urgentRub": prices["urgent_rub"], "scheduledRub": prices["scheduled_rub"],
                       "realizedShare": prices["realized_share"], "feesRub": prices["annual_fee_rub"],
-                      "initialRub": prices["initial_cost_rub"]},
+                      "initialRub": prices["initial_cost_rub"],
+                      "crewRate": prices["crew_overtime_rate_rub_per_h"],
+                      "otifRub": prices["otif_penalty_rub"],
+                      "tenderPct": prices["tender_compression_pct"],
+                      "freightRub": prices["avg_trip_freight_rub"],
+                      "eligibleFreightShare": prices["eligible_freight_share"],
+                      "tenderMinTrips": prices["tender_min_trips_per_shift"]},
            "scenarios": [], "sensitivity": [], "controls": [], "processSensitivity": []}
     csvs = {key: [] for key in ["coalitions", "attribution", "sensitivity", "example_trips",
                                  "replications", "controls", "process_sensitivity", "detention"]}
     no_geo = ALL ^ (1 << MODULES.index("geo"))
-    comparisons = {"full": (0, ALL), "noGeo": (0, no_geo), "geo": (no_geo, ALL)}
+    comparisons = {"full": (0, ALL), "noGeo": (0, no_geo), "geo": (no_geo, ALL),
+                   "recommended": (0, 13), "recommendedNoGeo": (0, 5), "recommendedGeo": (5, 13)}
+    other_coverages = [coverage for coverage in config.get("geo_coverage_sensitivity", [])
+                       if coverage != base_cfg["geo_coverage"] and not summary_only]
+    coverage_moments = {str(level): {} for level in other_coverages}
     for scenario in config["scenarios"]:
         sid = scenario["id"]
         cfg = {**base_cfg, "trips_per_shift": scenario["trips"]}
@@ -200,24 +251,12 @@ def run_study(config, *, summary_only=False):
             show = seed == ex_seed
             by_mask = {}
             for mask in MASKS:
-                row = simulate(shift, members(mask), cfg, timeline=True)
-                totals = dict.fromkeys(("det_perm", "det_nknh", "det_market", "det_market_extra", "dwell_min"), 0.0)
-                for trip in row["timeline"]:
-                    args = trip["arrival_min"], trip["slot_min"], trip["end_min"]
-                    costs = per_trip(*args, billing)
-                    extra_cost = per_trip(args[0], args[1], args[2] + billing["market_extra_min"], billing)["market"]
-                    costs["market_extra"] = extra_cost
-                    for profile, value in costs.items():
-                        totals["det_" + profile] += value
-                        if show:
-                            trip["det_" + profile] = value
-                    totals["dwell_min"] += trip["dwell_min"]
+                metrics, row = trip_metrics(shift, mask, cfg, billing, show=show)
                 if show:
                     examples[sid]["variants"][str(mask)] = row
                     if not summary_only:
                         for trip in row["timeline"]:
                             csvs["example_trips"].append({"scenario": sid, "seed": seed, "mask": mask, **trip})
-                metrics = {**{k: row[k] for k in KEYS}, **totals}
                 by_mask[mask] = metrics
                 if not summary_only:
                     csvs["replications"].append({"scenario": sid, "seed": seed, "mask": mask, **metrics})
@@ -238,12 +277,29 @@ def run_study(config, *, summary_only=False):
         assert math.isclose(sum(r["shapley_m"] for r in attribution), contrasts["full"]["gross_m"], abs_tol=1e-10)
         csvs["attribution"].extend({"scenario": sid, **row} for row in attribution)
         best = max(rows, key=lambda x: x["net_m"])
+        recommended_mask = 1
+        if cfg["trips_per_shift"] >= config["commercial_geo_min_trips"]:
+            recommended_mask = 13 if contrasts["recommendedGeo"]["net_m"] > 0 else 5
         out["scenarios"].append({**scenario, "rows": rows, "contrasts": contrasts, "attribution": attribution,
+                                 "recommendedMask": recommended_mask,
                                  "bestByNet": {"mask": best["mask"], "modules": members(best["mask"]),
                                                "net_m": best["net_m"], "net_ci": best["net_ci"]}})
         attach_market(out, csvs, config, sid, reps)
-        if summary_only:
+        if summary_only or other_coverages:
             from network_model import paired_moments
+        for level in other_coverages:
+            covered_cfg = {**cfg, "geo_coverage": level}
+            paired = []
+            for seed, reference in zip(seeds, reps):
+                inputs = make_shift(seed, covered_cfg)
+                # A change to tracking coverage cannot alter a dispatcher without the channel.
+                row_by_mask = {mask: reference[mask] for mask in MASKS if "geo" not in members(mask)}
+                for mask in MASKS:
+                    if mask not in row_by_mask:
+                        row_by_mask[mask], _ = trip_metrics(inputs, mask, covered_cfg, billing)
+                paired.append(row_by_mask)
+            coverage_moments[str(level)][sid] = paired_moments(paired, prices)
+        if summary_only:
             out.setdefault("networkMoments", {})[sid] = paired_moments(reps, prices)
         for sensitivity in config["sensitivity_prices"]:
             for name in ("full", "geo"):
@@ -295,6 +351,8 @@ def run_study(config, *, summary_only=False):
         return {**compact(out), "networkMoments": network_moments}
     out = compact(out)
     outputs = {k + ".csv": csv_bytes(compact(v)) for k, v in csvs.items()}
+    outputs["geo_coverage.json"] = (json.dumps(coverage_moments, ensure_ascii=False,
+                                               separators=(",", ":")) + "\n").encode()
     outputs["summary.json"] = (json.dumps(out, ensure_ascii=False, indent=2) + "\n").encode()
     outputs["web-data.js"] = ("window.MTS_SHIFT=" + json.dumps(out, ensure_ascii=False,
                                                                 separators=(",", ":")) + ";\n").encode()

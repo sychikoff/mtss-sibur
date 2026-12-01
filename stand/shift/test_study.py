@@ -25,9 +25,20 @@ class StudyTest(unittest.TestCase):
                          - r["annual_scheduled_added"] * p["scheduled_rub"]) / 1e6
                 recurring = sum(p["annual_fee_rub"][m] for m in members(r["mask"])) / 1e6
                 initial = sum(p["initial_cost_rub"][m] for m in members(r["mask"])) / 1e6
-                gross += r["annual_hours_m"]
+                scale = r["equivalent_shifts"] / 1e6
+                before = s["rows"][0]
+                overtime = (before["overtime_min"]-r["overtime_min"]) * scale * p["crew_overtime_rate_rub_per_h"]/60
+                late = (before["late_trips"]-r["late_trips"]) * scale * p["otif_penalty_rub"]
+                tender = (volume * p["eligible_freight_share"] * p["tender_compression_pct"]/100
+                          * p["avg_trip_freight_rub"]/1e6
+                          if r["mask"] & 1 and s["trips"] >= p["tender_min_trips_per_shift"] else 0)
+                self.assertAlmostEqual(r["annual_overtime_m"], overtime, places=7)
+                self.assertAlmostEqual(r["annual_otif_m"], late, places=7)
+                self.assertAlmostEqual(r["annual_tender_m"], tender, places=7)
+                gross += r["annual_hours_m"] + overtime + late + tender
                 self.assertAlmostEqual(gross, r["gross_m"], places=7)
                 self.assertAlmostEqual(gross-recurring, r["net_m"], places=7)
+                self.assertAlmostEqual(gross-recurring-tender, r["hard_cash_net_m"], places=7)
                 self.assertAlmostEqual(gross-recurring-initial, r["year1_m"], places=7)
 
     def test_incremental_contract_and_shapley_conservation(self):
@@ -35,6 +46,8 @@ class StudyTest(unittest.TestCase):
             c, a = s["contrasts"], s["attribution"]
             for name in ("gross_m", "net_m", "year1_m"):
                 self.assertAlmostEqual(c["full"][name]-c["noGeo"][name], c["geo"][name], places=7)
+                self.assertAlmostEqual(c["recommended"][name]-c["recommendedNoGeo"][name],
+                                       c["recommendedGeo"][name], places=7)
             self.assertAlmostEqual(sum(x["shapley_m"] for x in a), c["full"]["gross_m"], places=7)
             self.assertAlmostEqual(sum(x["shapley_net_m"] for x in a), c["full"]["net_m"], places=7)
             self.assertAlmostEqual(sum(x["shapley_wait_min_per_trip"] for x in a),
@@ -47,8 +60,10 @@ class StudyTest(unittest.TestCase):
             self.assertEqual(ctrl["geo_gross_m"], 0)
         for row in self.result["sensitivity"]:
             if row["price"] == "unpaid":
-                self.assertEqual(row["gross_m"], 0)
-                self.assertEqual(row["net_m"], -row["running_cost_m"])
+                self.assertEqual(row["annual_urgent_m"], 0)
+                self.assertEqual(row["annual_scheduled_m"], 0)
+                other = row["annual_overtime_m"]+row["annual_otif_m"]+row["annual_hours_m"]+row["annual_tender_m"]
+                self.assertAlmostEqual(row["gross_m"], other, places=7)
         self.assertEqual(ci95([0.0]*40), [0, 0])
 
     def test_visible_examples_match_exported_rows(self):

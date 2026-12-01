@@ -5,36 +5,49 @@
 </style></head>
 <body><header><div>Склад ПСВ · конкурсный прототип МТС</div></header>
 <main><h1>Драйверы и множители</h1>
-<p>Проверьте две оценки: эффект сканирования последней паллеты конкретного заказа и годовую экономику всех четырёх модулей. Для сбора замечаний можно изменить любой множитель и сохранить таблицу. Все поля действуют только в этом окне.</p>
-<div class="actions"><label for="load">Нагрузка </label><select id="load"><option value="site">12 рейсов за смену</option><option value="base">32 рейса за смену</option><option value="peak">44 рейса за смену</option></select><button id="reset" type="button">Вернуть исходные значения</button><button id="save" type="button">Скачать текущие множители · CSV</button></div>
+<p>На одном экране можно проверить годовой бюджет сети и изменить цены. Отдельный расчёт показывает, как скан последней паллеты влияет на счёт за простой двух машин.</p>
+<div class="actions"><label for="scope">Охват</label><select id="scope"><option value="portfolio">Сеть из трёх групп постов</option><option value="post">Один пост</option><option value="benchmark">20 пиковых постов, все четыре модуля</option></select>
+<span id="single-controls" hidden><label for="load">Рейсы за смену</label> <select id="load"><option value="site">12</option><option value="base">32</option><option value="peak">44</option></select> <label for="mask">Комплект</label> <select id="mask"><option value="">По нагрузке поста</option><option value="0">Исходный процесс</option><option value="1">№1 · Готовность</option><option value="5">№5 · Готовность и резерв</option><option value="13">№13 · Готовность, резерв, геосигнал</option><option value="15">№15 · Все модули, включая окна</option></select></span>
+<label for="coverage">Покрытие геосигнала</label><select id="coverage"></select>
+<label for="profile">Условия простоя</label><select id="profile"><option value="perm">Пермь</option><option value="nknh">Нижнекамск</option><option value="market">Рыночный тариф</option></select></div>
+<div class="actions"><button id="reset" type="button">Вернуть исходные значения</button><button id="save" type="button">Скачать множители · CSV</button></div>
 <p class="warn" id="error" role="status"></p>
+<article><h2>Экономика проекта</h2><p id="shift-desc"></p>
+<div id="portfolio-mix" class="scroll"><table><thead><tr><th>Группа</th><th>Постов</th><th>Рейсов за смену</th><th>Смен на пост в год</th><th>Комплект</th><th>Рейсов в год</th><th>За год без тендера</th></tr></thead><tbody id="tier-results"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Показатель</th><th>Проект</th><th>Изменение при добавлении геосигнала</th></tr></thead><tbody id="shift-results"></tbody></table></div>
+<p>Экономия при действующих ставках включает доплаты за замены, сверхурочные после 20:00, расходы при поздних отправлениях и договорной простой. Для бригады и задержек суммы в рублях задаются как допущения. Если соответствующих выплат нет, укажите нулевые ставки. В тендерный расчёт попадает только базовая стоимость подходящих рейсов.</p>
+<p>Трёхлетний результат рассчитан при одинаковом потоке каждый год, без НДС и дисконтирования. Срок окупаемости предполагает равномерный эффект с первого месяца. Общую интеграцию оплачивают один раз на всю сеть.</p>
+<h3>Что меняет доступность геосигнала</h3><div class="scroll"><table><thead><tr><th>Охват перевозчиков</th><th>Проект, без нового тендера</th><th>Проект, с тендером</th><th>Вклад геосигнала за год</th></tr></thead><tbody id="geo-sensitivity"></tbody></table></div>
+</article>
+<details><summary>Отдельный расчёт скана последней паллеты</summary>
 <article><h2>Последняя паллета и вызов машины</h2>
 <p id="moment"></p><div class="scroll"><table><thead><tr><th>За год для выбранного потока</th><th>Значение</th></tr></thead><tbody id="scan-results"></tbody></table></div>
 <p>Это сценарный расчёт самостоятельной связки «готовность груза + окна». Вместе считаются две машины в каждой непересекающейся паре. Для указанной доли пар принят тот же результат, что в показанном эпизоде. Для прочих пар денежная разница принята равной нулю. Замена этой гипотезы требует хронометража и реестра претензий.</p>
 <p>Пятилетний результат рассчитан без дисконтирования. Каждый год повторяются те же объём рейсов, доля подходящих случаев, тариф и стоимость сопровождения. Подключение оплачивается один раз. Выберите долю для проверки чувствительности.</p>
 <div class="actions"><button id="low" type="button">5% таких пар</button><button id="high" type="button">25% таких пар</button><button id="five-year" type="button">35% таких пар</button></div></article>
-<article><h2>Полный комплект за год</h2><p id="shift-desc"></p>
-<div class="scroll"><table><thead><tr><th>Результат при текущих параметрах</th><th>Все четыре модуля</th><th>Вклад геосигнала поверх трёх модулей</th></tr></thead><tbody id="shift-results"></tbody></table></div>
-<p>Эта оценка берёт частоты событий из исследования общей очереди. В базовом договорном расчёте полных суток сверх нормы по изученным сменам не возникло. Строка по стоимости часов предполагает подтверждённую скидку или сокращение реально закупленных часов. При неизменных ставках перевозки доля возврата равна 0%. Экономика отдельного показательного скана не прибавляется к результату смен.</p></article>
-<h2>Какие значения можно уточнить</h2><p>Поля частот полной смены обновляются при выборе нагрузки. Остальные введённые значения сохраняются при переключении. Красная сумма означает дополнительные расходы заказчика.</p>
+</details>
+<h2>Множители для пересчёта</h2><p>Объём в тоннах определяет поток отдельного поста и число пар в расчёте скана. Для сетевого расчёта измените число постов и смен каждой группы.</p>
 <div id="inputs"></div><noscript>Для расчёта включите JavaScript в браузере.</noscript>
-</main><script>/* $INPUTS */</script><script>/* $CALC */</script><script>
+</main><script>/* $STUDY */</script><script>/* $DATA */</script><script>/* $NETWORK */</script><script>/* $INPUTS */</script><script>/* $CALC */</script><script>
 "use strict";
 const econ=globalThis.MTS_LIVE_ECON;
-const src=globalThis.MTS_LIVE_INPUTS;
 const el=id=>document.getElementById(id);
 let overrides={};
 const number=(n,d=0)=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:d}).format(n);
 const rub=n=>number(n,2)+" ₽";
 const signed=n=>n>0?"+"+rub(n):rub(n);
 const fields=new Map();
+const coverages=MTS_NETWORK.defaults.coverageGrid;
+const geoIncluded=result=>result.tiers?result.tiers.some(tier=>Boolean(tier.mask&8)):Boolean(result.mask&8);
 function dom(tag,parent,text){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;parent.append(node);return node;}
 function cells(body,label,values){const row=dom("tr",body);dom("td",row,label);for(const v of values){const td=dom("td",row,v);td.className="money"+(String(v).startsWith("-")?" warn":"");}}
 function init(){
+  for (const value of coverages) {const option=dom("option",el("coverage"),number(value*100)+"%");option.value=String(value);}
+  el("coverage").value=String(MTS_NETWORK.defaults.coverage);
   const groups=new Map();
   for(const field of econ.fields){
     if(!groups.has(field.group)){
-      const box=dom("article",el("inputs"));dom("h2",box,field.group);
+      const box=dom("details",el("inputs"));dom("summary",box,field.group);
       const scroll=dom("div",box);scroll.className="scroll";const table=dom("table",scroll);const head=dom("tr",dom("thead",table));
       for(const s of ["Параметр","Значение","Единица","Основание и способ проверки"])dom("th",head,s);
       groups.set(field.group,dom("tbody",table));
@@ -51,46 +64,80 @@ function init(){
 }
 function refresh(sync=true){
   try{
-    const x=econ.evaluate(overrides,el("load").value),a=x.annual;el("error").textContent="";
+    const x=econ.evaluate(overrides),a=x.annual;el("error").textContent="";
     if(sync){for(const [id,input] of fields)input.value=String(Number(x.parameters[id].toPrecision(12)));}
     const ids=x=>x.order.map(k=>k==="A"?"А":"Б").join(" → ");
-    el("moment").textContent="Без немедленного подтверждения: "+ids(x.before)+". После события: "+ids(x.after)+". Реестр считает "+number(x.waitSavedMin,2)+" машино-минут разницы. По общим условиям Перми экономия на счёте "+rub(x.permSavedRub)+", по выбранному рыночному тарифу "+rub(x.marketSavedRub)+". Это условие показа, а не наблюдение на площадке.";
+    el("moment").textContent="Без немедленного подтверждения: "+ids(x.before)+". После события: "+ids(x.after)+". Реестр считает "+number(x.waitSavedMin,2)+" машино-минут разницы. По общим условиям Перми экономия на счёте "+rub(x.permSavedRub)+", по выбранному рыночному тарифу "+rub(x.marketSavedRub)+". Времена подач заданы сценарием.";
     const rows=el("scan-results");rows.replaceChildren();
     for(const [label,v] of [
       ["Рейсов / непересекающихся пар",number(a.trips,1)+" / "+number(a.pairCount)],
       ["Допустимых пар × доля таких случаев",number(a.eligiblePairs,2)+" × "+number(x.parameters.eventPct,2)+"% = "+number(a.affectedPairs,2)],
       ["Избежанные счета по рыночному тарифу",rub(a.marketGrossRub)],
-      ["Сопровождение связки / однократное подключение",rub(a.annualRecurringRub)+" / "+rub(a.annualInitialRub)],
+      ["Сопровождение в год",rub(a.annualRecurringRub)],
+      ["Подключение поставщиком / внедрение заказчиком",rub(a.vendorInitialRub)+" / "+rub(a.integrationRub)],
       ["Рыночный тариф, результат после сопровождения",signed(a.marketNetRub)],
       ["Рыночный тариф, первый год после подключения",signed(a.marketYearOneRub)],
       ["Рыночный тариф, за 5 лет после подключения, без дисконтирования",signed(a.marketFiveYearRub)],
       ["Срок возврата расходов на подключение при равномерном эффекте",a.marketPaybackYears===null?"Ежегодный операционный результат не покрывает запуск":number(a.marketPaybackYears,2)+" года"],
       ["Условия Перми, результат связки только по предотвращённым претензиям",signed(a.permNetRub)],
-      ["Вместо претензий: передача стоимости времени заказчику, после сопровождения",signed(a.capacityNetRub)],
       ["Порог положительного операционного результата по рыночным счетам",a.minPositiveEvents===null?"Порог недостижим":number(a.minPositiveEvents)+" случаев/год"],
       ["Порог положительного результата за 5 лет, включая запуск",a.minFiveYearEvents===null || a.eligiblePairs<a.minFiveYearEvents?"Порог недостижим в выбранном потоке":number(a.minFiveYearEvents)+" случаев/год, минимум "+number(100*a.minFiveYearEvents/a.eligiblePairs,2)+"% допустимых пар"]
     ])cells(rows,label,[v]);
-    el("shift-desc").textContent="По умолчанию использованы парные результаты 1 024 модельных смен на нагрузку. Денежные строки пересчитаны на "+number(a.trips,1)+" применимых рейсов/год. При замене частот своими значениями это сценарий пользователя.";
+    const scope=el("scope").value;
+    el("single-controls").hidden=scope!=="post";
+    const options={scope,scenario:el("load").value,profile:el("profile").value,coverage:Number(el("coverage").value)};
+    if(el("mask").value!=="") options.mask=Number(el("mask").value);
+    const business=econ.project(overrides,options);
+    const budgetNote=scope==="portfolio"
+      ?"Портфель объединяет узкие, средненагруженные и обычные посты. На обычном посту работает только электронное подтверждение. Для среднего поста проверяется окупаемость геосигнала."
+      :scope==="benchmark"?"Проверка предельной загрузки. На всех постах заданы пиковые смены с четырьмя модулями."
+      :"Выбран комплект №"+business.mask+" для одного поста.";
+    el("shift-desc").textContent=budgetNote+" Постов в расчёте - "+number(business.posts)+", рейсов за год - "+number(business.networkTrips,1)+".";
+    const tierRows=el("tier-results");tierRows.replaceChildren();
+    el("portfolio-mix").hidden=!business.tiers;
+    for(const tier of business.tiers??[]){
+      cells(tierRows,tier.tier,[number(tier.posts),number(tier.tripsPerShift),number(tier.shiftsPerYear),"№"+tier.mask,number(tier.networkTrips),rub(tier.network.hardNetRub)]);
+    }
     const shift=el("shift-results");shift.replaceChildren();
-    for(const [label,key,kind] of [
-      ["Срочных замен предотвращено","urgentAvoided","count"],["Дополнительных плановых замен","plannedAdded","count"],
-      ["Экономия на заменах после взаиморасчётов","grossRub","rub"],["Ежегодная эксплуатация","fee","rub"],
-      ["Подключение в первый год","initial","rub"],["Операционный результат","netPermRub","signed"],
-      ["Первый год с подключением","yearOneRub","signed"],["Сокращение очереди, машино-ч в год","hours","count"],
-      ["Операционный результат с передачей стоимости часов","netCapacityRub","signed"]
-    ])cells(shift,label,[x.full,x.geo].map(o=>kind==="count"?number(o[key],2):kind==="rub"?rub(o[key]):signed(o[key])));
+    for (const [label,key,unit] of [
+      ["Сэкономлено машино-часов за год","hours","count"],["Предотвращено срочных замен","urgentAvoided","count"],
+      ["Дополнительные плановые замены","scheduledAdded","count"],["Предотвращено поздних отправлений","lateAvoided","count"],
+      ["Сокращение переработки бригады, ч","overtimeHours","count"],["Избежанные срочные доплаты","urgentRub"],
+      ["Дополнительные плановые доплаты","scheduledRub"],["Оплата сверхурочных","overtimeRub"],
+      ["Расходы при позднем отправлении (SLA)","otifRub"],["Договорной простой по выбранным условиям","detentionRub"],
+      ["Ежегодное сопровождение","opexRub"],["Результат за год без нового тендера (0%)","hardNetRub"],
+      ["Дополнительный эффект нового тендера","tenderRub"],["Результат за год с тендером","netRub"],
+      ["Подключение поставщиком","vendorCapexRub"],["Интеграция и обучение заказчиком","integrationRub"],
+      ["Результат первого года после вложений","year1Rub"],["Полная стоимость за 3 года","tco3Rub"],
+      ["Результат за 3 года после всех затрат","net3Rub"],["Срок окупаемости, мес.","paybackMonths","months"]
+    ]) {
+      cells(shift,label,[business.network,geoIncluded(business)?business.geo:null].map(r=>{
+        if(!r) return "Модуль не включён";
+        const value=r[key];
+        if(value==null) return "Не окупается";
+        return unit?number(value,2):rub(value);
+      }));
+    }
+    const sensitivity=el("geo-sensitivity");sensitivity.replaceChildren();
+    for(const coverage of coverages){
+      const c=coverage===options.coverage?business:econ.project(overrides,{...options,coverage});
+      cells(sensitivity,number(coverage*100)+"%",[rub(c.network.hardNetRub),rub(c.network.netRub),geoIncluded(c)?rub(c.geo.netRub):"Модуль не включён"]);
+    }
     return x;
   }catch(err){
     el("error").textContent="Проверьте поле «"+err.message+"».";
-    el("scan-results").replaceChildren();el("shift-results").replaceChildren();el("moment").textContent="";return null;
+    el("scan-results").replaceChildren();el("shift-results").replaceChildren();el("geo-sensitivity").replaceChildren();el("moment").textContent="";return null;
   }
 }
-el("load").addEventListener("change",()=>{for(const key of Object.keys(src.loads.site))delete overrides[key];refresh();});
-el("reset").addEventListener("click",()=>{overrides={};el("load").value="site";refresh();});
+for(const id of ["scope","load","mask","coverage","profile"])el(id).addEventListener("change",()=>refresh());
+el("reset").addEventListener("click",()=>{overrides={};el("scope").value="portfolio";el("coverage").value=String(MTS_NETWORK.defaults.coverage);el("profile").value="perm";el("load").value="site";el("mask").value="";refresh();});
 for(const [id,n] of [["low",5],["high",25],["five-year",35]])el(id).addEventListener("click",()=>{overrides.eventPct=n;refresh();});
 el("save").addEventListener("click",()=>{
   const x=refresh(false);if(!x)return;
   const grid=[["Группа","Параметр","Значение","Единица","Статус / основание","Что проверить","Источник","Ключ"]];
+  for(const [name,id] of [["Охват","scope"],["Нагрузка отдельного поста","load"],["Комплект отдельного поста","mask"],["Договор","profile"],["Покрытие геосигнала","coverage"]]){
+    const select=el(id);grid.push(["Сценарий",name,select.selectedOptions[0].textContent,"","Настройка","","",id]);
+  }
   for(const f of econ.fields)grid.push([f.group,f.label,String(Number(x.parameters[f.id].toPrecision(12))).replace(".",","),f.unit,f.status,f.check,f.source,f.id]);
   const csv=grid.map(row=>row.map(v=>'"'+v.replace(/"/g,'""')+'"').join(";")).join("\r\n")+"\r\n";
   const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));

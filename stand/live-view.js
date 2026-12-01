@@ -179,7 +179,7 @@
     }
     el("live-cost-rows").replaceChildren(table);
     const p=result.parameters;
-    text("live-finance-scope","Машина А приехала в "+clock(result.before.trucks.A.arrival)+", машина Б - в "+clock(result.before.trucks.B.arrival)+". Условный расчёт по рыночному тарифу включает "+amount(p.freeMinutes)+" бесплатных минут, затем "+rub(p.claimRate)+"/ч с оплатой по минутам. В альтернативном договоре, где заказчику передают "+amount(p.capturePct)+" % стоимости высвобождённых часов, те же минуты стоят "+rub(result.capturedRub)+".");
+    text("live-finance-scope","Машина А приехала в "+clock(result.before.trucks.A.arrival)+", машина Б - в "+clock(result.before.trucks.B.arrival)+". Условный расчёт по рыночному тарифу включает "+amount(p.freeMinutes)+" бесплатных минут, затем "+rub(p.claimRate)+"/ч с оплатой по минутам. В модели смены отдельно считаются замены транспорта, переработка бригады, расходы при опоздании и оплачиваемые претензии.");
     const annual=result.annual;
     text("live-annual","Годовой сценарий учитывает "+amount(annual.affectedPairs)+" подобных эпизодов при "+amount(annual.trips)+" рейсах. При рыночном тарифе эффект от подтверждения готовности и назначения окон за вычетом ежегодного сопровождения составит "+rub(annual.marketNetRub)+". Чтобы покрыть сопровождение и выйти в плюс, нужно "+amount(annual.minPositiveEvents)+" таких эпизодов за год. Частоту и плату можно изменить в таблице драйверов.");
   }

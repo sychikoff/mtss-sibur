@@ -62,6 +62,28 @@ class SharedGateTests(unittest.TestCase):
         self.assertEqual(result["timeline"][0]["booking_min"], 60)
         self.assertEqual(result["timeline"][0]["arrival_min"], 85)
 
+    def test_stale_update_books_real_replacement_and_prevents_late_departure(self):
+        order = self.example("A", 50, 100, base_eta=50, geo_eta=84, geo_update=True,
+                             sensitive=True, planned_available=True, scheduled_eta=53,
+                             scheduled_arrival=54, spot_available=False)
+        regular = engine.simulate([order], ["reserve"], timeline=True)
+        informed = engine.simulate([order], ["reserve", "geo"], timeline=True)
+        self.assertEqual((regular["late_trips"], regular["scheduled_calls"]), (1, 0))
+        self.assertEqual((informed["late_trips"], informed["scheduled_calls"]), (0, 1))
+        self.assertEqual(informed["timeline"][0]["booking_min"], 15)
+        self.assertFalse(informed["timeline"][0]["late_departure"])
+        unavailable = replace(order, planned_available=False)
+        self.assertEqual(engine.simulate([unavailable], ["reserve", "geo"])["late_trips"], 1)
+
+    def test_coverage_changes_information_only_and_is_nested(self):
+        low = engine.make_shift(4, {"trips_per_shift": 100, "geo_coverage": .4})
+        high = engine.make_shift(4, {"trips_per_shift": 100, "geo_coverage": .9})
+        for a, b in zip(low, high):
+            self.assertEqual(replace(a, geo_eta=b.geo_eta, geo_update=b.geo_update), b)
+            if a.geo_update:
+                self.assertTrue(b.geo_update)
+        self.assertEqual(engine.simulate(low, ["reserve"]), engine.simulate(high, ["reserve"]))
+
     def test_no_extra_signal_no_change(self):
         for control in ("stale_probability", "geo_coverage"):
             for seed in range(10):

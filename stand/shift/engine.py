@@ -76,6 +76,7 @@ class Trip:
     physical_load: float
     paper_check: float
     digital_check: float
+    geo_update: bool = False
 
 
 def _validate(c):
@@ -157,7 +158,8 @@ def make_shift(seed, cfg=None):
             rng.random() < c["spot_availability"], scheduled_eta,
             max(earliest, scheduled_eta + draw("backup_noise_range_min")), spot_eta,
             max(slot + c["callback_delay_min"], spot_eta + draw("backup_noise_range_min")),
-            draw("loading_range_min"), draw("paper_check_range_min"), draw("digital_check_range_min")))
+            draw("loading_range_min"), draw("paper_check_range_min"), draw("digital_check_range_min"),
+            stale and covered))
     return tuple(records)
 
 
@@ -170,6 +172,7 @@ class Assignment:
     check: float
     state: str = "regular"
     booked: float | None = None
+    released_window: bool = False
 
 
 def _peak_queue(rows):
@@ -241,6 +244,11 @@ def simulate(shift, modules, cfg=None, timeline=False):
             if kind == "react":
                 # The carrier callback updates even the baseline when its vehicle is missing.
                 a.arrival_forecast = o.callback_eta
+            # Any carrier forecast can trigger the same action. A fresh MTS signal may
+            # change that forecast; it never overrides a protected appointment.
+            if (kind == "advance" and o.slot_flexible
+                    and a.arrival_forecast + norm_service > o.slot + c["departure_grace_min"]):
+                a.released_window = True
             if not o.sensitive:
                 continue
             if kind == "advance":
@@ -256,12 +264,18 @@ def simulate(shift, modules, cfg=None, timeline=False):
             expected_gate = max(estimated_free, now, 0.0) + ahead * norm_service
             cargo_eta = o.slot if now < o.release else (o.ready_digital if warehouse else o.ready_base)
             expected_gate = max(expected_gate, cargo_eta)
-            if (a.arrival_forecast < max(o.slot + c["rescue_threshold_min"], expected_gate)
+            rescue_threshold = o.slot + c["rescue_threshold_min"]
+            if kind == "advance":
+                # Decide before the order's departure deadline. The gate service time
+                # consumes part of the allowance; a reserve only helps if it can improve ETA.
+                rescue_threshold = min(rescue_threshold, o.slot + c["departure_grace_min"] - norm_service)
+            if (a.arrival_forecast < max(rescue_threshold, expected_gate)
                     or a.arrival_forecast - max(eta, expected_gate) < c["min_replacement_gain_min"]):
                 continue
             # A confirmed binding substitute takes over the same order. No hindsight choice
             # of the faster actual arrival; even an unnecessary substitution incurs its fee.
             a.state, a.arrival_forecast, a.arrival, a.booked = label, eta, actual, now
+            a.released_window = False
             event(actual)
 
         if now < gate_free or now < 0 or not pending:
@@ -274,7 +288,7 @@ def simulate(shift, modules, cfg=None, timeline=False):
             continue
         first = candidates[0]
         if first is not head and now < head.order.slot + c["slot_grace_min"]:
-            if not (flex and head.order.slot_flexible and first.order.slot_flexible):
+            if not ((flex or head.released_window) and head.order.slot_flexible and first.order.slot_flexible):
                 continue
             o = head.order
             warehouse_eta = o.slot if now < o.release else (o.ready_digital if warehouse else o.ready_base)
@@ -299,6 +313,9 @@ def simulate(shift, modules, cfg=None, timeline=False):
             "urgent": first.state == "urgent", "scheduled": first.state == "scheduled",
             "booking_min": first.booked, "replacement_type": first.state,
             "automatic_check": warehouse, "reordered": first is not head,
+            "geo_update_used": "geo" in active and o.geo_update,
+            "window_released": first.released_window,
+            "late_departure": gate_free > o.slot + c["departure_grace_min"],
             "billable_hours": billed, "dwell_min": gate_free - first.arrival,
         })
     if pending:

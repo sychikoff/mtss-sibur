@@ -63,7 +63,7 @@ def input_fields():
         group = group_name
         for key,label in items.items():
             path = "engine." + key
-            value = DEFAULTS[key]
+            value = BASE["engine_overrides"].get(key, DEFAULTS[key])
             fraction = key.endswith(("probability", "coverage", "availability", "fraction"))
             if fraction:
                 add(path, label, value, unit="%", high=1, display="percent")
@@ -119,6 +119,12 @@ def input_fields():
     number("prices.urgent_rub","Доплата за срочную замену","₽/рейс",0,MONEY)
     number("prices.scheduled_rub","Доплата за плановую замену","₽/рейс",0,MONEY)
     ratio("prices.realized_share","Доля доплат, которую несёт СИБУР")
+    number("prices.crew_overtime_rate_rub_per_h","Стоимость часа переработки всей бригады","₽/ч",0,MONEY)
+    number("prices.otif_penalty_rub","Отдельный расход на позднюю отправку","₽/рейс",0,MONEY)
+    number("prices.avg_trip_freight_rub","Базовый тариф без доплат и претензий","₽/рейс",0,MONEY)
+    number("prices.tender_compression_pct","Снижение цены при новом тендере","%",0,100)
+    ratio("prices.eligible_freight_share","Доля рейсов, включённых в тендер")
+    number("prices.tender_min_trips_per_shift","Порог загрузки для тендера","рейсов/смену",1,1000,kind="integer")
     for module, label in zip(MODULES, ("готовность груза","управление окнами","резерв транспорта","геосигнал")):
         number("prices.annual_fee_rub."+module, "Сопровождение - "+label, "₽/год", 0, MONEY)
         number("prices.initial_cost_rub."+module, "Подключение - "+label, "₽", 0, MONEY)
@@ -151,10 +157,6 @@ def input_fields():
             choice(prefix+"rounding","Округление до шага начисления",rule["rounding"],
                    [("pro_rata","Пропорционально времени"),("half_up","До ближайшего шага"),
                     ("ceil","Вверх"),("floor","Вниз")])
-    group = "Стоимость высвобождённого времени"
-    for key,label in [("rate_low","Низкая"),("rate_mid","Средняя"),("rate_high","Высокая")]:
-        number("detention.resource."+key,label+" ставка машино-часа","₽/ч",0,MONEY)
-    ratio("detention.resource.capture","Доля стоимости часов, возвращаемая заказчику")
     return fields
 
 
@@ -205,6 +207,10 @@ def calculate(payload):
         raise InvalidField(None,"Передайте объект values со значениями параметров.")
     values = {key: f["value"] for key,f in FIELDS.items()}
     for key,value in payload["values"].items():
+        # Presets exported by v1.1.1 may contain the retired truck-hour pricing fields.
+        if key in {"detention.resource.capture", "detention.resource.rate_low",
+                   "detention.resource.rate_mid", "detention.resource.rate_high"}:
+            continue
         if key not in FIELDS:
             raise InvalidField(key,"Неизвестный параметр.")
         values[key] = validate(FIELDS[key],value)
@@ -212,14 +218,12 @@ def calculate(payload):
     if repeats * trips**2 > MAX_WORK:
         max_repeats = MAX_WORK // trips**2
         raise InvalidField("replications",f"Для {trips} рейсов доступно до {max_repeats} повторов в интерактивном расчёте.")
-    rates = [values["detention.resource."+x] for x in ("rate_low","rate_mid","rate_high")]
-    if sorted(rates) != rates:
-        raise InvalidField("detention.resource.rate_mid","Проверьте порядок нижней, средней и верхней ставок машино-часа.")
     config = deepcopy(BASE)
     config.update(replications=repeats, first_seed=values["first_seed"], annual_trips_override=values["annual_trips"],
                   opening_hour=values["opening_hour"], primary_scenario="custom", example_scenario="custom",
                   scenarios=[{"id":"custom","label":f"Своя смена, рейсов - {trips}","trips":trips}],
-                  controls=[], sensitivity_prices=[], equal_check_scenario_ids=[], sensitivity_scenario_ids=[])
+                  controls=[], sensitivity_prices=[], equal_check_scenario_ids=[], sensitivity_scenario_ids=[],
+                  geo_coverage_sensitivity=[])
     for key,value in values.items():
         path = key.split(".")
         if len(path)==1:
@@ -231,13 +235,12 @@ def calculate(payload):
             parent = parent[step]
         parent[path[-1]]=value
     changed = {key for key,v in values.items() if v != FIELDS[key]["value"]}
-    for profile in ("perm","market","nknh","resource"):
+    for profile in ("perm","market","nknh"):
         rule = config["detention"][profile]
         if any(key.startswith("detention."+profile+".") for key in changed):
             rule.pop("source", None)
-            if profile!="resource":
-                rule["note"]=(f"Пользовательские условия. Включено {rule['free_min']:g} мин, "
-                              f"ставка {rule['rate']:g} ₽/{'сут' if profile=='perm' else 'ч'}.")
+            rule["note"]=(f"Пользовательские условия. Включено {rule['free_min']:g} мин, "
+                          f"ставка {rule['rate']:g} ₽/{'сут' if profile=='perm' else 'ч'}.")
     if any(key.startswith("site.") for key in changed) or values["annual_trips"] is not None:
         config["site"].pop("source", None)
         config["site"]["note"]="Годовой поток задан в расширенных настройках."

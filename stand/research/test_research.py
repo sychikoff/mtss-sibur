@@ -3,7 +3,10 @@ import io
 import json
 import unittest
 
-from run import ROOT, as_files, load_config, simulate_schedule
+if __package__:
+    from .run import ROOT, as_files, load_config, simulate_schedule
+else:
+    from run import ROOT, as_files, load_config, simulate_schedule
 
 
 class ResearchChecks(unittest.TestCase):

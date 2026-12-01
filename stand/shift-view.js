@@ -36,7 +36,7 @@
   ];
   const tripsOf = mask => example.variants[mask].timeline;
   let end = 0, yMax = 2, seriesByMask = {}, logs = {};
-  const state = {mask:15, scenario:initialLoad, minute:0, playing:false, frame:0, marked:-1, previous:0};
+  const state = {mask:13, scenario:initialLoad, minute:0, playing:false, frame:0, marked:-1, previous:0};
   const moduleInputs = [];
   let settings, custom = null, lastPreset = initialLoad.id, updateNetwork=()=>{};
   const selectors=()=>[el("gate-load"),el("gate-fin-load")];
@@ -57,7 +57,7 @@
       const wrapper = document.createElement("label");
       wrapper.className = "gate-module";
       const input = document.createElement("input");
-      input.type = "checkbox"; input.value = m.bit; input.checked = true;
+      input.type = "checkbox"; input.value = m.bit; input.checked = Boolean(state.mask & m.bit);
       wrapper.append(input);
       line(wrapper, "b", m.title);
       line(wrapper, "small", m.detail);
@@ -89,7 +89,6 @@
       moduleInputs[0].focus({preventScroll:true});
     });
     el("gate-price-profile").addEventListener("change", detentionComparison);
-    el("gate-capture").addEventListener("change", detentionComparison);
     configureTariffs();
   }
   function configureTariffs() {
@@ -106,14 +105,7 @@
       if (detention.scenarios[state.scenario.id].full.profiles.market_extra) {
         options.add(new Option("Рыночный тариф с дополнительным временем", "market_extra"));
       }
-      options.add(new Option("Стоимость высвобожденных машино-часов", "capacity"));
       options.value = [...options.options].some(o=>o.value===current) ? current : "perm";
-      const capture = el("gate-capture");
-      capture.replaceChildren();
-      for (const fraction of [...new Set([0, 0.25, 0.5, 1, detention.resource.capture])].sort((a,b) => a-b)) {
-        capture.add(new Option(fraction.toLocaleString("ru-RU",{style:"percent",maximumFractionDigits:4}), String(fraction)));
-      }
-      capture.value = String(detention.resource.capture);
     }
   }
   function selectScenario(id, fresh=false) {
@@ -126,13 +118,16 @@
       settings.setPreset(published.scenarios.find(s=>s.id===id).trips);
     }
     state.scenario=study.scenarios.find(s=>s.id===id);
+    state.mask = state.scenario.recommendedMask ?? (state.scenario.trips < 32 ? 1 : 13);
+    moduleInputs.forEach(item=>{item.checked=Boolean(Number(item.value)&state.mask);});
+    el("gate-preset").value=String(state.mask);
     selectors().forEach(select=>{select.value=id;});
     if(study!==previous || fresh) configureTariffs();
     const hidePublished=id==="custom";
     document.querySelectorAll("[data-published-downloads]").forEach(box=>{box.hidden=hidePublished;});
     el("gate-custom-downloads").hidden=!hidePublished;
     if(fresh){state.minute=end;state.marked=-1;}
-    loadExample();update(true);financials();updateNetwork();
+    loadExample();update(true);financials();updateNetwork(true);
   }
   function customResult(data, values) {
     if(custom) custom.files.forEach(url=>URL.revokeObjectURL(url));
@@ -162,10 +157,11 @@
     stop();
     state.mask = mask;
     moduleInputs.forEach(item => { item.checked = Boolean(Number(item.value) & mask); });
-    el("gate-preset").value = [0,7,15].includes(mask) ? String(mask) : "custom";
+    el("gate-preset").value = [0,1,5,7,13,15].includes(mask) ? String(mask) : "custom";
     update(true);
     financials();
     manifest();
+    updateNetwork();
   }
   function manifest(){
     if(!el("gate-manifest").open)return;
@@ -351,8 +347,7 @@
     if (!sc) return;
     el("gate-detention").hidden = false;
     const id = el("gate-price-profile").value;
-    const capacity = id === "capacity";
-    el("gate-capture-label").hidden = !capacity;
+
     const columns = [["Полный комплект", sc.full], ["Из него геосигнал МТС", sc.geo]];
     if (state.mask !== 15 && sc.byMask?.[state.mask]) {
       columns.push(["Выбранный набор", sc.byMask[state.mask]]);
@@ -365,39 +360,18 @@
       tableRow(rows, [label, ...columns.map(([, result]) => format(read(result)))]);
     }
     metric("Сокращение ожидания до обслуживания, машино-ч", r => r.hours, h => num(h, 1));
-    const price = data.resource;
-    if (capacity) {
-      const capture = Number(el("gate-capture").value);
-      const captured = r => capture === price.capture ? r.capacity_captured_m : capture * r.capacity_mid_m;
-      const total = r => capture === price.capture ? r.net_capacity_m : r.net_capacity_m - r.capacity_captured_m + captured(r);
-      el("gate-price-rule").textContent = "Машино-часы за год умножаются на оценку стоимости часа. Диапазон - " +
-        "от " + num(price.rate_low) + " до " + num(price.rate_high) + " ₽/ч, средний сценарий - " + num(price.rate_mid) + " ₽/ч.";
-      metric("Стоимость часов, диапазон, млн ₽", r => [r.capacity_low_m, r.capacity_high_m],
-             vals => vals.sort((a,b) => a-b).map(costFormat).join(" … "));
-      metric("Стоимость часов по средней ставке, млн ₽", r => r.capacity_mid_m);
-      metric("Доля СИБУРа при реализации " + num(capture * 100) + "%, млн ₽", captured);
-      metric("Эффект после расходов на модули, млн ₽", total);
-    } else {
-      const profile = data.profiles[id === "market_extra" ? "market" : id];
-      el("gate-price-rule").textContent = profile.note || profile.label;
-      if (id === "market_extra") {
-        el("gate-price-rule").textContent += " Для проверки чувствительности к учётному пребыванию каждого рейса добавлено " +
-          num(data.market_extra_min) + " мин. Эта величина условная и не меняет очередь у рампы.";
-      }
-      metric("Расходы СИБУРа до изменения, млн ₽", r => r.profiles[id].before_m);
-      metric("Расходы СИБУРа после изменения, млн ₽", r => r.profiles[id].after_m);
-      metric("Экономия на простое, млн ₽", r => r.profiles[id].saving_m);
-      metric("Эффект с заменами и расходами на модули, млн ₽", r => r.profiles[id].net_m);
-    }
+    const profile = data.profiles[id === "market_extra" ? "market" : id];
+    el("gate-price-rule").textContent = profile.note || profile.label;
+    if (id === "market_extra") el("gate-price-rule").textContent += " Для чувствительности к начислениям к каждому рейсу добавлено " + num(data.market_extra_min) + " мин.";
+    metric("Расходы СИБУРа до изменения, млн ₽", r => r.profiles[id].before_m);
+    metric("Расходы СИБУРа после изменения, млн ₽", r => r.profiles[id].after_m);
+    metric("Экономия на договорном простое, млн ₽", r => r.profiles[id].saving_m);
     el("gate-price-rows").replaceChildren(rows);
     const base = "Один пост, " + num(state.scenario.trips) + " рейсов в смену, " + num(data.annualTrips) + " подходящих рейсов в год. ";
-    const meaning = capacity ?
-      "Доля реализации - сценарий возможного снижения тарифа или затрат собственного парка. Для денежного эффекта потребуется подтверждение экономии у заказчика. " :
-      "Принятая доля начислений, остающаяся на СИБУРе, - " + num(data.claim_share * 100) + "%. В столбце МТС сравниваются расходы трёх уже работающих модулей с расходами полного комплекта. ";
-    el("gate-price-scope").textContent = base + meaning + "Способы оценки одних и тех же часов приведены раздельно.";
-    const source = capacity ? price : data.profiles[id === "market_extra" ? "market" : id];
+    el("gate-price-scope").textContent = base + "Доля начислений за счёт СИБУРа - " + num(data.claim_share*100) + "%. Здесь сравниваются договоры простоя по одной смене. Выбранный договор для годовой сети задаётся в разделе «Экономика сети». ";
+    const source = profile;
     if (source.source) {
-      const a = line(el("gate-price-scope"), "a", capacity ? "Прайс перевозчика в Перми" : "Источник условий");
+      const a = line(el("gate-price-scope"), "a", "Источник условий");
       a.href = source.source;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
@@ -406,8 +380,8 @@
   function financials(){
     const sc=state.scenario;
     const find=mask=>sc.rows.find(row=>row.mask===mask);
-    const variants=[0,7,15,state.mask].map(find);
-    const selected=variants[3], noGeo=sc.contrasts.noGeo, geo=sc.contrasts.geo;
+    const variants=[0,5,13,state.mask].map(find);
+    const selected=variants[3], noGeo=sc.contrasts.recommendedNoGeo, geo=sc.contrasts.recommendedGeo;
     const millionRub=" млн ₽";
     const cards=document.createDocumentFragment();
     function card(label,value,note){
@@ -415,8 +389,8 @@
       line(box,"small",label);line(box,"strong",millions(value)+millionRub);line(box,"span",note);cards.append(box);
     }
     card("Выбранный набор за вычетом эксплуатации",selected.net_m,"95% интервал: "+span(selected.net_ci)+" млн ₽/год");
-    card("Готовность, окна и резерв без геосигнала",noGeo.net_m,"После эксплуатации трёх модулей · 95% интервал: "+span(noGeo.net_ci)+" млн ₽/год");
-    card("Добавление геосигнала к трём модулям",geo.net_m,"После платы за геосигнал · 95% интервал: "+span(geo.net_ci)+" млн ₽/год");
+    card("Готовность и резерв без геосигнала",noGeo.net_m,"После эксплуатации двух модулей · 95% интервал: "+span(noGeo.net_ci)+" млн ₽/год");
+    card("Добавление МТС к готовности и резерву",geo.net_m,"После платы за геосигнал · 95% интервал: "+span(geo.net_ci)+" млн ₽/год");
     el("gate-fin-cards").replaceChildren(cards);
     el("gate-analyse-note").textContent="Нагрузка - "+tripCount(sc.trips)+" за смену. Подходящих рейсов за год - "+num(selected.annual_trips)+". Для годовой оценки усреднены результаты "+num(study.replications)+" модельных смен. График выше показывает первую смену этой серии.";
     const best=bestRow();
@@ -431,10 +405,12 @@
       ["Срочных подач","urgent_calls",2],
       ["Плановых замен","scheduled_calls",2],
       ["Завершение после смены, мин","overtime_min",1],
+      ["После сопровождения, без снижения тарифа, млн ₽","hard_cash_net_m",2],
+      ["Тендерная составляющая, млн ₽","annual_tender_m",2],
       ["Валовая экономия за год, млн ₽","gross_m",2],
       ["Эксплуатация за год, млн ₽","running_cost_m",2],
       ["Эффект после расходов, млн ₽/год","net_m",2],
-      ["Первый год с учётом подключения, млн ₽","year1_m",2]
+      ["Первый год после подключения поставщика, до интеграции заказчика, млн ₽","year1_m",2]
     ];
     for(const [label,key,places] of metrics) tableRow(body,[label,...variants.map(v=>num(v[key],places))]);
     el("gate-compare").replaceChildren(body);
@@ -459,8 +435,8 @@
   el("gate-content").hidden=false;
   update(true);
   financials();
-  updateNetwork=window.mountNetworkCase(()=>({study,id:state.scenario.id}),()=>{
-    selectScenario(window.MTS_NETWORK.defaults.scenario);setMask(15);
+  updateNetwork=window.mountNetworkCase(()=>({study,id:state.scenario.id,mask:state.mask}),()=>{
+    selectScenario(window.MTS_NETWORK.defaults.scenario);setMask(13);
     state.minute=end;update(true);
   });
 })();

@@ -4,8 +4,19 @@
   "shiftsPerYear": 250,
   "targetRub": 100000000,
   "referenceShipments": 300000,
+  "profile": "perm",
+  "integrationSharedRub": 1500000,
+  "integrationPerPostRub": 300000,
+  "integrationNote": "Допущение, без НДС. Один общий контур SAP EWM / AXELOT YMS, проверка тегов ZIIoT и согласование ЭДО стоят 1,5 млн ₽ на программу. Отладка и обучение на каждом подключаемом посту стоят 300 тыс. ₽. Проверить по внутренней смете.",
+  "tiers": [
+    {"tier":"A","scenario":"peak","posts":6,"shiftsPerYear":250},
+    {"tier":"B","scenario":"base","posts":8,"shiftsPerYear":250},
+    {"tier":"C","scenario":"site","posts":6,"shiftsPerYear":350}
+  ],
+  "scopeNote": "Число постов, доля применимых линий и число смен - допущения. Рейсы постов не пересекаются. 350 смен по 12 рейсов дают модельный пермский ориентир в 4 200 рейсов за год.",
+  "shiftEndPolicy": "Пост дорабатывает очередь после конца окна. Оплачиваемое время бригады учитывается один раз по фактическому завершению каждой смены. При жёстком закрытии требуется моделирование переноса обязательств на следующий день.",
   "sources": {
     "group": "https://www.sibur.ru/ru/ai/",
-    "hourRate": "https://2625777.ru/price"
+    "contract": "https://sibur.ru/upload/iblock/f53/l085z3j6hwk7trz1rfn7n6ibcndsj647.docx"
   }
 }

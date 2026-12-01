@@ -2,7 +2,8 @@
 // Creates two shows, leaves the second ready for a presenter. Optional argument: screenshot path.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright-core");
-const origin = "http://127.0.0.1:18185";
+const origin = process.env.MTS_TEST_ORIGIN || "http://127.0.0.1:18185";
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)) throw new Error("Use a loopback test stand.");
 async function check() {
   const browser = await chromium.launch({executablePath:process.env.MTS_BROWSER || undefined});
   try {
@@ -46,6 +47,7 @@ async function check() {
     assert.deepEqual(after.orders.map(o=>o.confirmed),[3,1]);
     assert.equal(after.decision.order_id,"A");
     assert.deepEqual(await page.locator("#live-money b").allTextContents(),["16 машино-мин","495 ₽","0 ₽"]);
+    assert.match(await page.locator("#live-finance-scope").innerText(),/переработка бригады/);
     const staged=after.events.filter(e=>e.type==="pallet_staged");
     assert.equal(staged.length,1);
     assert.ok(staged[0].picking_id && staged[0].audit_id && staged[0].mqtt_received_at);

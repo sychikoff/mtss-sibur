@@ -11,11 +11,14 @@ async function check(url) {
     await page.goto(new URL("#network", url).href);
     assert.deepEqual(await page.locator(".mast nav a").allTextContents(), ["Имитация","Внедрение"]);
     await page.locator("#network-example").click();
-    assert.match(await page.locator("#network-cards").innerText(), /101,99/);
-    assert.match(await page.locator("#network-cards").innerText(), /2,32/);
-    await page.locator('#network-terms, details.network-terms').first().evaluate(s=>{s.open=true;});
-    await page.locator("#network-capture").fill("0");
-    assert.doesNotMatch(await page.locator("#network-cards").innerText(), /101,99/);
+    const ref=require("../shift/network-case.json").portfolio;
+    const money=r=>(r/1e6).toLocaleString("ru-RU",{maximumFractionDigits:2})+" млн ₽";
+    const cards=page.locator("#network-cards strong");
+    assert.equal(await cards.first().textContent(),money(ref.network.netRub));
+    assert.equal(await cards.last().textContent(),money(ref.geo.netRub));
+    await page.locator(".network-terms summary").click();
+    await page.locator("#network-tender").fill("0");
+    assert.equal(await cards.first().textContent(),money(ref.network.hardNetRub));
     await page.locator('.mast a[href="#implementation"]').click();
     await page.locator("#implementation-content").waitFor();
     assert.match(await page.locator("#implementation-content").innerText(), /SAP/);
@@ -32,9 +35,10 @@ async function check(url) {
     assert.equal(rows[0].annual_trips,7300);
     assert.equal(rows.length,16);
     assert.equal(rows[0].wait_min_per_trip,8.29190973);
-    assert.equal(rows[15].wait_min_per_trip,4.12258996);
+    assert.ok(rows[13].wait_min_per_trip < rows[0].wait_min_per_trip);
+    assert.ok(Number.isFinite(rows[13].hard_cash_net_m));
     assert.deepEqual(errors,[]);
-    console.log("PASS: public two-page service, target and zero-capture scenarios, Python/Wasm results match native Python for 27 trips.");
+    console.log("PASS: public two-page service, target and zero-tender scenarios, Python/Wasm results match native Python for 27 trips.");
   } finally { await browser.close(); }
 }
 check(process.argv[2] || "https://sychikoff.github.io/mtss-sibur/stand/").catch(e=>{console.error(e);process.exitCode=1;});

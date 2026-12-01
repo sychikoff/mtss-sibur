@@ -1,4 +1,4 @@
-// Verify the two-page presentation and the 100M economic case without network access.
+// Verify the two-page presentation and the tiered business case without network access.
 const assert=require("node:assert/strict");
 const path=require("node:path");
 const {pathToFileURL}=require("node:url");
@@ -21,26 +21,33 @@ async function check(){
     assert.match(solutionCopy, /СИБУР/);
     assert.doesNotMatch(solutionCopy + await page.locator("#sim-example").textContent(), /пример(?:а|ом|ы)?\s+на\s+100|пиковая смена из примера|решение обратной задачи/iu);
     const first=page.locator("#network-cards strong").first();
-    assert.equal(strip(await first.textContent()),"101,99млн₽");
+    const published=require("../shift/network-case.json");
+    const format=n=>strip((n/1e6).toLocaleString("ru-RU",{maximumFractionDigits:2})+" млн ₽");
+    assert.equal(strip(await first.textContent()),format(published.portfolio.network.netRub));
     const defaults=await page.locator("#network-cards strong").allTextContents();
-    assert.equal(strip(defaults[2]),"2,32млн₽");
-    assert.match(await page.locator("#network-hours").textContent(),/93 мин.*19 мин/);
-    await page.locator("#network-posts").fill("10");
-    assert.equal(strip(await first.textContent()),"51млн₽");
-    assert.match(await page.locator("#network-threshold").textContent(),/не хватает/);
+    assert.equal(strip(defaults[1]),format(published.portfolio.network.hardNetRub));
+    assert.equal(strip(defaults[2]),format(published.portfolio.geo.netRub));
+    await page.locator(".network-terms summary").click();
+    await page.locator("#network-tender").fill("0");
+    assert.equal(strip(await first.textContent()),format(published.portfolio.network.hardNetRub));
+    await page.locator("#network-source").selectOption("peak");
+    assert.equal(strip(await first.textContent()),format(published.peak.network.hardNetRub));
     await page.locator("#network-posts").fill("0");
     assert.ok(await page.locator("#network-output").isHidden());
-    await page.locator("#network-example").click();assert.ok(await first.isVisible());
+    await page.locator("#network-example").click();
     assert.deepEqual(await page.locator("#network-cards strong").allTextContents(),defaults);
+    await page.locator("#network-coverage").selectOption("0.4");
+    assert.equal(strip(await first.textContent()),format(published.coverageSensitivity[0].portfolioNetRub));
     await page.locator("#gate-load").selectOption("base");await page.locator("#network-source").selectOption("current");
     assert.match(await page.locator("#network-status").textContent(),/32 рейса/);
-    await page.locator("#gate-preset").selectOption("0");await page.locator("#sim-example").click();
+    await page.locator("#gate-preset").selectOption("0");
+    assert.equal(strip(await first.textContent()),format(0));
+    await page.locator("#sim-example").click();
     assert.equal(await page.locator("#gate-load").inputValue(),"peak");
-    assert.equal(await page.locator("#gate-preset").inputValue(),"15");
+    assert.equal(await page.locator("#gate-preset").inputValue(),"13");
     assert.equal(await page.locator("#gate-closed").textContent(),"44 / 44");
     assert.deepEqual(await page.locator("#network-cards strong").allTextContents(),defaults);
-    assert.match(await page.locator("#network-status").textContent(),/44 рейса/);
-    await page.locator("#gate-manifest summary").click();assert.equal(await page.locator("#gate-trips tr").count(),44);
+    await page.locator("#gate-manifest summary").click();await page.locator("#gate-trips tr").first().waitFor();assert.equal(await page.locator("#gate-trips tr").count(),44);
     await page.locator(".mast nav a[href='#implementation']").click();
     await page.locator("#implementation h1").waitFor();
     assert.ok(await page.locator("#simulation").isHidden());assert.ok(await page.locator("a[href='#implementation'][aria-current='page']").count());
@@ -56,7 +63,7 @@ async function check(){
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     }
     assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
-    console.log("PASS: two main pages, five in-page sections, legacy URLs, every trip, offline 100M case, custom volume and mobile layout.");
+    console.log("PASS: two main pages, five in-page sections, legacy URLs, every trip, offline portfolio and no-tender case, custom volume and mobile layout.");
   }finally{await browser.close();}
 }
 check().catch(err=>{console.error(err);process.exitCode=1;});

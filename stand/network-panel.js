@@ -1,112 +1,141 @@
 "use strict";
 
-window.mountNetworkCase=function(getSelection,applyExampleShift){
-  const el=id=>document.getElementById("network-"+id);
-  const api=window.MTS_NETWORK;
-  if(!api || !window.MTS_SHIFT) {el("error").hidden=false;return ()=>{};}
-  const numeric=id=>el(id).valueAsNumber;
-  const fmt=(n,d=0)=>n.toLocaleString("ru-RU",{maximumFractionDigits:d});
-  const money=(n,d=2)=>fmt(n/1e6,d)+" млн ₽";
-  const limits=api.defaults;
-  const card=(parent,label,value,details)=>{
-    const box=document.createElement("div");box.className="gate-fin-card";
-    for(const [tag,text] of [["small",label],["strong",value],["span",details]]){
-      const item=document.createElement(tag);item.textContent=text;box.append(item);
-    }
-    parent.append(box);
-  };
-  const data=()=>el("source").value==="current"?getSelection():{study:window.MTS_SHIFT,id:limits.scenario};
-  function selectInputs(template){
-    const {study,id}=data();
-    const sc=study.scenarios.find(s=>s.id===id);
-    if(template){
-      el("posts").value=limits.posts;el("target").value=limits.targetRub/1e6;
-      el("shifts").value=limits.shiftsPerYear;
-    }else{
-      el("shifts").value=String(Number((study.detention.annualTrips/sc.trips).toPrecision(12)));
-    }
-    el("capture").value=String(Number((study.detention.resource.capture*100).toPrecision(12)));
-    el("rate").value=study.detention.resource.rate_mid;
+window.mountNetworkCase = function(getSelection, restoreShift) {
+  const el = id => document.getElementById("network-" + id);
+  const api = window.MTS_NETWORK;
+  if (!api || !window.MTS_SHIFT) {
+    el("error").hidden = false;
+    return () => {};
   }
-  function draw(){
-    const {study,id}=data();
-    const p={posts:numeric("posts"),shiftsPerYear:numeric("shifts"),targetRub:numeric("target")*1e6,
-      hourRate:numeric("rate"),capture:numeric("capture")/100,referenceShipments:limits.referenceShipments};
-    const bad=["posts","shifts","target","rate","capture"].find(key=>!el(key).validity.valid);
-    el("output").hidden=Boolean(bad);
-    if(bad){el("status").textContent="Проверьте поле «"+el(bad).labels[0].textContent+"».";return;}
-    let result;
-    try {result=api.compute(study,id,p);} catch(e){
-      el("status").textContent=e.message;el("output").hidden=true;return;
+  const defaults = api.defaults;
+  const fmt = (n, digits=2) => n.toLocaleString("ru-RU", {maximumFractionDigits:digits});
+  const money = n => fmt(n / 1e6) + " млн ₽";
+  const number = id => el(id).valueAsNumber;
+  const published = window.MTS_SHIFT;
+  const rates = {crew:"crewRate", sla:"otifRub", freight:"freightRub", tender:"tenderPct",
+    shared:"integrationSharedRub", site:"integrationPerPostRub"};
+  const coverage = el("coverage");
+  for (const fraction of defaults.coverageGrid) coverage.add(new Option(fmt(100 * fraction) + "%", fraction));
+  const tiers = defaults.tiers;
+  const labels = {peak:"A · узкое место",base:"B · средняя загрузка",site:"C · стандартная загрузка"};
+  const bundle = mask => mask === 1 ? "Готовность и ЭДО" : mask === 5 ? "Готовность и резерв" : mask === 13 ? "Готовность, резерв и МТС" : "Комплект № " + mask;
+  function tierField(parent, labelText, id, val, min, step) {
+    const box = document.createElement("div");
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "number"; input.min = min; input.step = step; input.required = true;
+    input.id = "network-" + id; input.value = val;
+    label.htmlFor = input.id; label.textContent = labelText;
+    box.append(label, input); parent.append(box);
+  }
+  for (const tier of tiers) {
+    const label = labels[tier.scenario];
+    tierField(el("tier-inputs"), label + " · постов", tier.scenario+"-posts", tier.posts, 0, 1);
+    tierField(el("tier-inputs"), label + " · смен на пост в год", tier.scenario+"-shifts", tier.shiftsPerYear, 0, "any");
+  }
+  function tableRow(container, values) {
+    const tr = container.insertRow();
+    for (const value of values) tr.insertCell().textContent = value;
+  }
+  function card(label, value, detail) {
+    const box = document.createElement("div"); box.className="gate-fin-card";
+    for (const [tag, text] of [["small",label],["strong",value],["span",detail]]) {
+      const item=document.createElement(tag); item.textContent=text; box.append(item);
     }
-    if(!Number.isFinite(result.network.netRub)){el("status").textContent="Экономика сети недоступна для этих вводных.";el("output").hidden=true;return;}
-    const base=study.scenarios.find(s=>s.id===id);
-    el("status").textContent="Нагрузка - "+base.label+". В расчёте час машины стоит "+fmt(result.hourRate)+" ₽. В экономию СИБУРа включено "+fmt(result.capture*100,2)+"% стоимости высвобождённых часов.";
-    const {perPost,network,geo,thresholds}=result;
-    const cards=document.createDocumentFragment();
-    card(cards,"Расчётный эффект после сопровождения",money(network.netRub),"Первый год с учётом подключения - "+money(network.year1Rub)+".");
-    card(cards,"Экономия до расходов на сопровождение",money(network.grossRub),"Сопровождение всех постов - "+money(network.opexRub)+" в год.");
-    card(cards,"В том числе вклад геосигнала МТС",money(geo.netRub),"Прирост к трём складским и диспетчерским модулям с учётом платы за геосигнал.");
-    el("cards").replaceChildren(cards);
-    const count=thresholds.posts;
-    el("threshold").textContent=(network.netRub>=p.targetRub?"Расчётный эффект достигает цели ":"До цели ")+money(p.targetRub)+
-      (network.netRub>=p.targetRub?" в год.":" в год не хватает "+money(p.targetRub-network.netRub)+".")+
-      (count==null?" При этих условиях увеличение числа постов не даёт целевого результата.":" Минимум постов с таким потоком - "+fmt(count)+".");
-    el("volume").textContent=fmt(result.tripsPerShift)+" рейсов за смену × "+fmt(result.shiftsPerYear,3)+" смен × "+
-      fmt(result.posts)+" постов = "+fmt(result.networkTrips,1)+" рейсов в год. Это "+fmt(result.referenceShare*100,1)+
-      "% относительно ориентира в "+fmt(limits.referenceShipments)+" автомобильных отправок группы. Охват проектных постов сверяется по уникальным номерам рейсов.";
-    if(result.referenceShare>1) el("volume").textContent+=" Введённый объём превышает этот ориентир.";
-    const example=study.examples[id];
-    const clock=minutes=>{
-      const m=Math.round(minutes);
-      return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0")+(m>=1440?" (+1)":"");
-    };
-    const start=example.openingHour*60;
-    el("hours").textContent="Окон в смене - "+fmt(base.trips)+", с "+clock(start)+" до "+clock(start+example.shiftMinutes)+
-      ". Пост обслуживает очередь до конца. В исходной модели последняя машина уезжает в среднем позже закрытия на "+
-      fmt(base.rows.find(r=>r.mask===0).overtime_min)+" мин, с полным комплектом - на "+fmt(base.rows.find(r=>r.mask===15).overtime_min)+
-      " мин. Если ворота закрываются строго в "+clock(start+example.shiftMinutes)+", требуется расчёт с переносом рейсов.";
-    const metrics=[
-      ["Сокращение очереди, машино-ч/год","hours",v=>fmt(v,1)],
-      ["Стоимость высвобождённых часов до возврата","fullHoursValueRub",money],
-      ["Из неё учтено у СИБУРа","capturedRub",money],
-      ["Предотвращённые срочные подачи, в год","urgentAvoided",v=>fmt(v,1)],
-      ["Экономия доплат за срочные подачи","urgentRub",money],
-      ["Дополнительные плановые замены, в год","scheduledAdded",v=>fmt(v,1)],
-      ["Изменение расходов на плановые замены","scheduledRub",money],
-      ["Эксплуатация в год","opexRub",money],["Разовое подключение","capexRub",money]
-    ];
-    const rows=document.createDocumentFragment();
-    for(const [label,key,format] of metrics){
-      const tr=document.createElement("tr");
-      for(const value of [label,...[perPost,network,geo].map(r=>format(r[key]))]){
-        const td=document.createElement("td");td.textContent=value;tr.append(td);
+    el("cards").append(box);
+  }
+  function draw() {
+    const mode = el("source").value;
+    const portfolio = mode === "portfolio";
+    const selection = getSelection();
+    const current = mode === "current";
+    const study = current ? selection.study : published;
+    const id = current ? selection.id : defaults.scenario;
+    const custom = current && id === "custom";
+    const fixedCoverage = custom ? study.engineParameters.geo_coverage : null;
+    if (custom && fixedCoverage != null) {
+      let cached = coverage.querySelector('[data-custom]');
+      if (cached) cached.remove();
+      if (![...coverage.options].some(o=>Number(o.value)===fixedCoverage)) {
+        cached = new Option(fmt(100 * fixedCoverage)+"%", String(fixedCoverage)); cached.dataset.custom="1"; coverage.add(cached);
       }
-      rows.append(tr);
+      coverage.value = String(fixedCoverage);
     }
-    el("drivers").replaceChildren(rows);
-    el("method").textContent="Среднее ожидание в одной смене "+fmt(result.beforeWaitMin,2)+" → "+fmt(result.afterWaitMin,2)+
-      " мин/рейс по серии из "+fmt(result.replications)+" смен. Вклад геосигнала уже входит в результат сети. 95%-й интервал расчётного годового эффекта - "+
-      network.netCI.map(v=>money(v)).join(" … ")+".";
-    if(thresholds.capture!==null) el("method").textContent+=" Для достижения цели при выбранном числе постов нужно вернуть "+
-      fmt(thresholds.capture*100,2)+"% стоимости высвобождённых часов.";
+    coverage.disabled = custom;
+    el("tier-inputs").hidden = !portfolio;
+    el("single-inputs").hidden = portfolio;
+    el("tier-results").hidden = !portfolio;
+    const params = Object.fromEntries(Object.entries(rates).map(([key, prop])=>[prop, number(key)]));
+    params.coverage = Number(coverage.value);
+    params.profile = el("profile").value;
+    const activeInputs = [...el("content").querySelectorAll("input")].filter(inp=>!inp.closest("[hidden]"));
+    try {
+      const invalid = activeInputs.find(inp=>!inp.validity.valid);
+      if (invalid) throw Error("Проверьте поле «" + invalid.labels[0].textContent + "».");
+      let result;
+      if (portfolio) {
+        params.tiers = tiers.map(t=>({...t, posts:number(t.scenario+"-posts"), shiftsPerYear:number(t.scenario+"-shifts")}));
+        result = api.portfolio(study, params);
+      } else {
+        params.posts = number("posts"); params.shiftsPerYear = number("shifts");
+        if (current) params.mask = selection.mask;
+        result = api.compute(study, id, params);
+      }
+      const {network, geo} = result;
+      const scope = portfolio ? "Портфель постов с разной нагрузкой" : study.scenarios.find(s=>s.id===id).label;
+      el("status").textContent = scope + ". Профиль простоя - " + el("profile").selectedOptions[0].text + ".";
+      el("cards").replaceChildren();
+      card("Годовой эффект после сопровождения", money(network.netRub), "В первый полный год после вложений - " + money(network.year1Rub) + ".");
+      card("При неизменном тарифе", money(network.hardNetRub), "Учитывает замены, переработку, отдельные затраты на опоздания и договорный простой.");
+      card("В том числе геосигнал МТС", money(geo.netRub), "Изменение результата при добавлении геоданных к тем же складским модулям.");
+      el("volume").textContent = fmt(result.posts,0) + " постов · " + fmt(result.networkTrips,1) + " уникальных рейсов в год. Тендерная составляющая - " + money(network.tenderRub) + ".";
+      el("tiers").replaceChildren();
+      if (portfolio) for (const t of result.tiers) tableRow(el("tiers"),[labels[t.scenario]+" · "+t.posts,bundle(t.mask),fmt(t.networkTrips,1),fmt(t.network.hardNetRub/1e6),fmt(t.network.netRub/1e6)]);
+      el("hours").textContent = "После 20:00 пост заканчивает обслуживать очередь. Денежный эффект возникает при сокращении оплачиваемой переработки. Строгое закрытие с переносом рейсов требует отдельной модели.";
+      const metrics = [["Срочные подачи","urgentRub"],["Дополнительные плановые подачи","scheduledRub"],["Переработка бригады","overtimeRub"],["Расходы на поздние отправления","otifRub"],["Претензии за простой","detentionRub"],["Снижение базовой цены перевозки","tenderRub"],["Годовое сопровождение","opexRub"],["Разовое подключение поставщика","vendorCapexRub"],["Интеграция у заказчика","integrationRub"],["Полная стоимость владения за 3 года","tco3Rub"],["Результат за 3 года после затрат","net3Rub"]];
+      el("drivers").replaceChildren();
+      for (const [label, prop] of metrics) tableRow(el("drivers"),[label,money(network[prop]),money(geo[prop])]);
+      el("method").textContent = "Простая окупаемость при полной загрузке - " +
+        (network.paybackMonths == null ? "не достигается" : fmt(network.paybackMonths,1)+" мес.") +
+        ". Стоимость владения включает разовые вложения и три года сопровождения. Время машин показано как операционная метрика.";
+      el("output").hidden = false;
+    } catch (error) {
+      el("output").hidden = true; el("status").textContent = error.message;
+    }
   }
-  function example(synchronize){
-    el("source").value="example";
-    if(synchronize) applyExampleShift();
-    selectInputs(true);draw();
+  function setShiftInputs() {
+    const {study,id} = getSelection();
+    const scenario = study.scenarios.find(s=>s.id===id);
+    el("shifts").value = Number((study.detention.annualTrips / scenario.trips).toPrecision(12));
+    const financial = study.tariffs;
+    if (financial) for (const [id, prop] of Object.entries(rates)) if (prop in financial) el(id).value = financial[prop];
+  }
+  function reset(sync) {
+    el("source").value = "portfolio";
+    for (const [id, key] of Object.entries(rates)) el(id).value = defaults[key];
+    for (const t of tiers) {
+      el(t.scenario+"-posts").value = t.posts; el(t.scenario+"-shifts").value = t.shiftsPerYear;
+    }
+    el("posts").value=defaults.posts; el("shifts").value=defaults.shiftsPerYear;
+    coverage.value=String(defaults.coverage); el("profile").value=defaults.profile;
+    if (sync) restoreShift();
+    draw();
   }
   el("source").addEventListener("change",()=>{
-    if(el("source").value==="example"){example(true);return;}
-    selectInputs(false);draw();
+    if (el("source").value==="current") setShiftInputs();
+    if (el("source").value==="peak") {el("posts").value=defaults.posts;el("shifts").value=defaults.shiftsPerYear;}
+    if (!coverage.value || coverage.selectedOptions[0]?.dataset.custom) coverage.value=String(defaults.coverage);
+    draw();
   });
-  el("example").addEventListener("click",()=>example(true));
-  document.getElementById("sim-example").addEventListener("click",()=>example(true));
-  for(const key of ["posts","shifts","target","capture","rate"]) el(key).addEventListener("input",draw);
+  el("content").addEventListener("input",event=>{if(event.target!==el("source")) draw();});
+  el("example").addEventListener("click",()=>reset(true));
+  document.getElementById("sim-example").addEventListener("click",()=>reset(true));
   el("content").hidden=false;
-  example(false);
-  return ()=>{
-    if(getSelection().id!==limits.scenario) el("source").value="current";
-    if(el("source").value==="current"){selectInputs(false);draw();}
+  reset(false);
+  return (changed=false)=>{
+    if (el("source").value==="current") {
+      if (changed) setShiftInputs();
+      draw();
+    }
   };
 };

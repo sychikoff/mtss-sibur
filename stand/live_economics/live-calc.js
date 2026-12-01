@@ -3,10 +3,10 @@
 (function (root) {
   "use strict";
   const source = root.MTS_LIVE_INPUTS;
-  function parameters(overrides, load) {
+  function parameters(overrides) {
     const values = {};
     for (const field of source.fields) values[field.id] = field.value;
-    Object.assign(values, source.loads[load], overrides);
+    Object.assign(values, overrides);
     for (const field of source.fields) {
       const v = values[field.id];
       if (!Number.isFinite(v) || v < field.min || (field.max !== null && v > field.max)) {
@@ -63,55 +63,71 @@
     return excess > r.extra_min ? r.rate * Math.floor(excess / 1440) : 0;
   }
 
-  function evaluate(overrides = {}, load = "site") {
-    if (!Object.hasOwn(source.loads, load)) throw new RangeError("Нагрузка");
-    const p = parameters(overrides, load);
+  function evaluate(overrides = {}) {
+    const p = parameters(overrides);
     const before = timetable(p, false);
     const after = timetable(p, true);
     const waitSavedMin = before.wait - after.wait;
     const marketSavedRub = before.claim - after.claim;
     const permSavedRub = before.permClaim - after.permClaim;
-    const capacityRub = waitSavedMin * p.hourRate / 60;
-    const capturedRub = capacityRub * p.capturePct / 100;
     const trips = p.tonnes * p.roadPct / 100 * p.gatePct / 100 / p.payload;
     const pairCount = Math.floor(trips / 2);
     const eligiblePairs = pairCount * p.eligiblePct / 100;
     const affectedPairs = eligiblePairs * p.eventPct / 100;
     const annualRecurringRub = p.feeWarehouse + p.feeSlots;
-    const annualInitialRub = p.initialWarehouse + p.initialSlots;
+    const vendorInitialRub = p.initialWarehouse + p.initialSlots;
+    const integrationRub = p.integrationSharedRub + p.integrationPerPostRub;
+    const annualInitialRub = vendorInitialRub + integrationRub;
     const paidPerEvent = marketSavedRub * p.claimPaidPct / 100;
     const eventIncome = affectedPairs * paidPerEvent;
     const marketNetRub = eventIncome - annualRecurringRub;
     const years = 5;
     const fiveYearCost = annualInitialRub + years * annualRecurringRub;
     const annual = {
-      trips, pairCount, eligiblePairs, affectedPairs, annualRecurringRub, annualInitialRub,
+      trips, pairCount, eligiblePairs, affectedPairs, annualRecurringRub, annualInitialRub, vendorInitialRub, integrationRub,
       marketGrossRub:eventIncome, marketNetRub, marketYearOneRub:marketNetRub - annualInitialRub,
       years, marketFiveYearRub:years * marketNetRub - annualInitialRub,
       marketPaybackYears:marketNetRub > 0 ? annualInitialRub / marketNetRub : null,
       permNetRub:affectedPairs * permSavedRub - annualRecurringRub,
-      capacityNetRub:affectedPairs * capturedRub - annualRecurringRub,
       breakEvenShare:eligiblePairs * paidPerEvent > 0 ? annualRecurringRub / (eligiblePairs * paidPerEvent) : null,
       minPositiveEvents:paidPerEvent > 0 ? Math.floor(annualRecurringRub / paidPerEvent) + 1 : null,
       minFiveYearEvents:paidPerEvent > 0 ? Math.floor(fiveYearCost / (years * paidPerEvent)) + 1 : null,
       fiveYearBreakEvenShare:eligiblePairs * paidPerEvent > 0 ? fiveYearCost / (years * eligiblePairs * paidPerEvent) : null
     };
-    // A separate reference uses the difference of the original paired shift
-    // simulations on all trips; no scan-demo revenue is added to this budget.
-    function shiftContrast(urgent, planned, wait, fee, initial) {
-      const avoided = trips * urgent / 1000;
-      const extra = trips * planned / 1000;
-      const substitution = (avoided * p.urgentRub - extra * p.advanceRub) * p.payerPct / 100;
-      const hours = trips * wait / 60;
-      const netPermRub = substitution - fee;
-      return {urgentAvoided:avoided, plannedAdded:extra, grossRub:substitution, hours,
-        netPermRub, yearOneRub:netPermRub - initial, fee, initial,
-        netCapacityRub:netPermRub + hours * p.hourRate * p.capturePct / 100};
-    }
-    const full = shiftContrast(p.fullUrgent, p.fullPlanned, p.fullWait, annualRecurringRub + p.feeReserve + p.feeGeo,
-      annualInitialRub + p.initialReserve + p.initialGeo);
-    const geo = shiftContrast(p.geoUrgent, p.geoPlanned, p.geoWait, p.feeGeo, p.initialGeo);
-    return {before,after,waitSavedMin,marketSavedRub,permSavedRub,capacityRub,capturedRub,annual,full,geo,parameters:p};
+    return {before, after, waitSavedMin, marketSavedRub, permSavedRub, annual, parameters:p};
   }
-  root.MTS_LIVE_ECON = {evaluate, fields:source.fields};
+
+  // Only full-shift results feed the annual business case. A scan is a separate episode.
+  function project(overrides = {}, options = {}) {
+    const {scope = "portfolio", scenario = "site", profile = "perm", coverage, mask} = options;
+    const shared = root.MTS_NETWORK;
+    const study = root.MTS_SHIFT;
+    const p = parameters(overrides);
+    const inputs = {
+      profile, coverage:coverage ?? shared.defaults.coverage,
+      crewRate:p.crewRate, otifRub:p.otifRub, freightRub:p.freightRub, tenderPct:p.tenderPct,
+      eligibleFreightShare:p.eligibleFreightPct / 100,
+      integrationSharedRub:p.integrationSharedRub, integrationPerPostRub:p.integrationPerPostRub,
+      urgentRub:p.urgentRub, scheduledRub:p.advanceRub, realizedShare:p.payerPct / 100, claimShare:p.shiftClaimPct / 100,
+      annualFeeRub:{warehouse:p.feeWarehouse, slot:p.feeSlots, reserve:p.feeReserve, geo:p.feeGeo},
+      initialCostRub:{warehouse:p.initialWarehouse, slot:p.initialSlots, reserve:p.initialReserve, geo:p.initialGeo}
+    };
+    if (scope === "portfolio") {
+      const tiers = shared.defaults.tiers.map(tier=>({
+        ...tier, posts:p["posts"+tier.tier], shiftsPerYear:p["shifts"+tier.tier]
+      }));
+      return shared.portfolio(study, {...inputs, tiers});
+    }
+    if (scope === "benchmark") {
+      return shared.compute(study, "peak", {...inputs, posts:shared.defaults.posts, shiftsPerYear:shared.defaults.shiftsPerYear, mask:15});
+    }
+    if (scope !== "post") throw new RangeError("Охват расчёта");
+    const load = source.scenarios.find(row => row.id === scenario);
+    if (!load) throw new RangeError("Нагрузка");
+    const annualTrips = p.tonnes * p.roadPct / 100 * p.gatePct / 100 / p.payload;
+    const perPost = {...inputs, posts:1, shiftsPerYear:annualTrips / load.trips};
+    if (mask != null) perPost.mask = mask;
+    return shared.compute(study, scenario, perPost);
+  }
+  root.MTS_LIVE_ECON = {evaluate, project, fields:source.fields};
 })(globalThis);

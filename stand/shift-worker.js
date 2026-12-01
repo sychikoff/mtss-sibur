@@ -1,7 +1,7 @@
 // The public site runs the same study files as the local Odoo dispatcher.
 const files = [
   "shift/engine.py", "shift/detention.py", "shift/market_study.py", "shift/run.py",
-  "shift/custom_shift.py", "shift/network_model.py", "shift/config.json", "research/results/forecast_holdout.csv"
+  "shift/custom_shift.py", "shift/network_model.py", "shift/config.json", "shift/network-config.json", "research/results/forecast_holdout.csv"
 ];
 let initializing;
 async function loadRuntime() {

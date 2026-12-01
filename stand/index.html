@@ -46,7 +46,7 @@
       <div id="gate-content" hidden>
         <div class="gate-config card">
           <div class="gate-head"><div><h3>Нагрузка и модули</h3></div>
-            <div class="gate-selectors"><label class="gate-preset">Нагрузка <select id="gate-load"></select></label><label class="gate-preset">Комплект <select id="gate-preset"><option value="0">Исходная смена</option><option value="7">Три модуля без геосигнала</option><option value="15" selected>Все модули с геосигналом</option><option value="custom" disabled>Свой набор</option></select></label></div>
+            <div class="gate-selectors"><label class="gate-preset">Нагрузка <select id="gate-load"></select></label><label class="gate-preset">Комплект <select id="gate-preset"><option value="0">Исходная смена</option><option value="7">Три модуля без геосигнала</option><option value="1">Готовность и ЭДО</option><option value="5">Готовность и резерв</option><option value="13" selected>Готовность, резерв и МТС</option><option value="15">Все четыре модуля</option><option value="custom" disabled>Свой набор</option></select></label></div>
           </div>
           <fieldset id="gate-modules" class="gate-modules"><legend class="sr">Добавить или убрать модуль</legend></fieldset>
           <details id="gate-advanced" class="gate-advanced">
@@ -88,13 +88,13 @@
           <p id="gate-analyse-note" class="gate-explanation"></p>
           <div class="gate-fin-cards" id="gate-fin-cards"></div>
           <div class="gate-best"><p class="gate-explanation" id="gate-best-note"></p><button class="text-btn" type="button" id="gate-best">Выбрать этот набор ↑</button></div>
-          <div class="gate-table-scroll"><table><caption class="sr">Показатели на сопоставимых сменах</caption><thead><tr><th>В среднем за смену</th><th>Исходная смена</th><th>Три модуля<br>без геосигнала</th><th>Все модули<br>с геосигналом</th><th>Выбранный<br>набор</th></tr></thead><tbody id="gate-compare"></tbody></table></div>
+          <div class="gate-table-scroll"><table><caption class="sr">Показатели на сопоставимых сменах</caption><thead><tr><th>В среднем за смену</th><th>Исходная смена</th><th>Готовность<br>и резерв</th><th>Готовность, резерв<br>и геосигнал</th><th>Выбранный<br>набор</th></tr></thead><tbody id="gate-compare"></tbody></table></div>
           <p class="gate-explanation" id="gate-contract"></p>
         </article>
         <article class="card gate-detention" id="gate-detention" hidden>
           <div class="gate-head"><div><div class="eyebrow">Перевозчик и заказчик</div><h2>Сколько стоит простой машины?</h2></div>
             <div class="gate-selectors"><label class="gate-preset">Основание расчёта <select id="gate-price-profile"></select></label>
-              <label class="gate-preset" id="gate-capture-label" hidden>Доля СИБУРа <select id="gate-capture"></select></label></div></div>
+</div></div>
           <p class="gate-explanation" id="gate-price-rule"></p>
           <div class="gate-table-scroll"><table><caption class="sr">Влияние простоя на годовые расходы и операционный эффект</caption>
             <thead id="gate-price-head"></thead><tbody id="gate-price-rows"></tbody></table></div>
@@ -102,7 +102,7 @@
           <div class="downloads" data-published-downloads><a download href="shift/results/detention.csv">Расчёты простоя по всем сочетаниям · CSV</a></div>
         </article>
         <article class="card gate-attribution"><div class="eyebrow">Вклад в годовой результат</div><h2>За счёт чего меняются расходы</h2>
-          <p class="gate-explanation">Сравниваем все 16 сочетаний модулей на одних рейсах. Вклад по Шепли усредняет эффект от включения модуля на разных этапах внедрения. Вклад геосигнала поверх трёх уже работающих модулей отдельно показан выше.</p>
+          <p class="gate-explanation">Сравниваем все 16 сочетаний модулей на одних рейсах. Вклад по Шепли усредняет эффект от включения модуля на разных этапах внедрения. Для решения о закупке сравниваем готовность и резерв с тем же комплектом после подключения геосигнала.</p>
           <div class="gate-table-scroll"><table><caption class="sr">Распределение валового эффекта между модулями</caption><thead><tr><th>Модуль</th><th>Валовый эффект,<br>млн ₽/год</th><th>95% интервал,<br>млн ₽/год</th></tr></thead><tbody id="gate-contribution"></tbody></table></div>
           <div class="downloads" data-published-downloads><a href="shift/report.html">Условия расчёта и результаты смен</a><a href="shift/modules.html">Что реализовано и что подключить</a><a download href="shift/results/coalitions.csv">Все сочетания · CSV</a><a download href="shift/results/attribution.csv">Вклад модулей · CSV</a><a download href="shift/results/sensitivity.csv">Проверка допущений · CSV</a></div>
           <div class="downloads" id="gate-custom-downloads" hidden><a id="gate-custom-json" download="моя-смена.json">Вводные и результаты своей смены · JSON</a><a id="gate-custom-csv" download="сравнение-своей-смены.csv">Сравнение 16 наборов · CSV</a><a href="shift/modules.html">Описание модулей</a></div>
@@ -112,24 +112,36 @@
     <section id="network" class="sim-section card sim-network" aria-labelledby="network-title">
       <div class="network-heading"><div><div class="eyebrow">Экономика сети постов погрузки</div><h2 id="network-title">Годовой эффект для СИБУРа</h2></div>
         <button id="network-example" class="button secondary" type="button">Вернуть параметры проекта</button></div>
-      <p class="gate-explanation">В проектном расчёте складываются экономия на времени машин и изменение доплат за замены. Из суммы вычитается сопровождение каждого поста. Каждый рейс учитывается один раз.</p>
+      <p class="gate-explanation">Сравните посты с разной загрузкой. Прямой эффект складывается из изменений доплат за резерв, переработки бригады, расходов на опоздания и договорного простоя. Снижение базовой цены рейса после тендера показано отдельно.</p>
       <div id="network-content" hidden>
-        <div class="network-controls"><div><label for="network-source">Расчёт смены</label><select id="network-source"><option value="example">Проектная нагрузка сети</option><option value="current">Выбранная смена диспетчера</option></select></div>
-          <div><label for="network-posts">Сопоставимых постов</label><input id="network-posts" type="number" step="1" min="1" required></div>
-          <div><label for="network-shifts">Смен одного поста в год</label><input id="network-shifts" type="number" step="any" min="0" required></div>
-          <div><label for="network-target">Целевой эффект, млн ₽/год</label><input id="network-target" type="number" step="any" min="0.000001" required></div>
+        <div class="network-controls">
+          <div><label for="network-source">Масштаб расчёта</label><select id="network-source"><option value="portfolio">Портфель из трёх групп постов</option><option value="peak">Пиковый ориентир · 44 рейса</option><option value="current">Выбранная смена и комплект</option></select></div>
+          <div><label for="network-coverage">Покрытие геосигналом МТС</label><select id="network-coverage"></select></div>
+          <div><label for="network-profile">Договор простоя</label><select id="network-profile"><option value="perm">Пермь</option><option value="nknh">Нижнекамск</option><option value="market">Рыночный сценарий</option></select></div>
         </div>
-        <details class="network-terms"><summary>Условия возврата стоимости времени</summary><div class="network-controls">
-          <div><label for="network-capture">Доля снижения расходов, %</label><input id="network-capture" type="number" min="0" max="100" step="any" required></div>
-          <div><label for="network-rate">Стоимость машино-часа, ₽</label><input id="network-rate" type="number" min="0" step="any" required></div>
-        </div><p class="gate-explanation">Для привлечённого транспорта эта доля определяет, какая часть стоимости высвобождённых часов вернётся СИБУРу через снижение тарифа или числа оплаченных часов.</p></details>
+        <details class="network-terms"><summary>Состав сети, ставки и вложения</summary>
+          <div id="network-tier-inputs" class="network-controls"></div>
+          <div id="network-single-inputs" class="network-controls" hidden>
+            <div><label for="network-posts">Сопоставимых постов</label><input id="network-posts" type="number" step="1" min="1" required></div>
+            <div><label for="network-shifts">Смен одного поста в год</label><input id="network-shifts" type="number" step="any" min="0" required></div>
+          </div>
+          <div class="network-controls">
+            <div><label for="network-crew">Оплачиваемый час бригады сверх смены, ₽</label><input id="network-crew" type="number" min="0" step="any" required></div>
+            <div><label for="network-sla">Средние отдельные расходы за позднее отправление, ₽</label><input id="network-sla" type="number" min="0" step="any" required></div>
+            <div><label for="network-freight">Базовая цена рейса без доплат, ₽</label><input id="network-freight" type="number" min="0" step="any" required></div>
+            <div><label for="network-tender">Снижение тарифа на подходящих рейсах, %</label><input id="network-tender" type="number" min="0" max="100" step="any" required></div>
+            <div><label for="network-shared">Интеграция заказчика на сеть, ₽</label><input id="network-shared" type="number" min="0" step="any" required></div>
+            <div><label for="network-site">Внедрение у заказчика на пост, ₽</label><input id="network-site" type="number" min="0" step="any" required></div>
+          </div>
+          <p class="gate-explanation">Введите ноль для расходов на опоздания или переработку, если площадка их не несёт. Из затрат на опоздание исключите уже учтённые замены, сверхурочные и простой.</p>
+        </details>
         <p id="network-status" class="gate-explanation" role="status" aria-live="polite"></p>
         <div id="network-output"><div id="network-cards" class="gate-fin-cards"></div>
-          <p id="network-threshold" class="network-threshold"></p>
-          <p id="network-volume" class="gate-explanation"></p><p id="network-hours" class="gate-explanation"></p><a class="shift-link" href="#shift">Перейти к очереди этой смены ↑</a>
-          <details class="network-breakdown"><summary>Расчёт по слагаемым</summary><div class="gate-table-scroll"><table><caption class="sr">Вклад компонентов в эффект сети</caption><thead><tr><th>Компонент</th><th>Один пост</th><th>Вся сеть</th><th>Из сети - добавление геосигнала</th></tr></thead><tbody id="network-drivers"></tbody></table></div><p id="network-method" class="gate-explanation"></p></details>
-          <p class="gate-explanation">На пилоте закупки и логистика сверяют расчёт с реестром рейсов, счетами перевозчиков и стоимостью сопровождения поста. <a href="#implementation">Порядок внедрения →</a></p>
-          <div class="downloads"><a href="https://www.sibur.ru/ru/ai/" target="_blank" rel="noopener">Масштаб автоперевозок СИБУРа ↗</a><a href="https://2625777.ru/price" target="_blank" rel="noopener">Стоимость машино-часа в Перми ↗</a></div>
+          <p id="network-volume" class="gate-explanation"></p>
+          <div id="network-tier-results" class="gate-table-scroll"><table><thead><tr><th>Группа постов</th><th>Состав</th><th>Рейсов в год</th><th>Без тендера, млн ₽</th><th>С тендером, млн ₽</th></tr></thead><tbody id="network-tiers"></tbody></table></div>
+          <p id="network-hours" class="gate-explanation"></p>
+          <details class="network-breakdown"><summary>Слагаемые эффекта и расходы за три года</summary><div class="gate-table-scroll"><table><thead><tr><th>Показатель</th><th>Вся сеть</th><th>Из них вклад геосигнала</th></tr></thead><tbody id="network-drivers"></tbody></table></div><p id="network-method" class="gate-explanation"></p></details>
+          <p class="gate-explanation">Для пилота потребуются журнал ворот, табель сверхурочных, реестр санкций и счета перевозчиков. <a href="#implementation">Порядок внедрения →</a></p>
         </div>
       </div>
       <p class="error" id="network-error" hidden>Не удалось открыть данные сетевого расчёта.</p>

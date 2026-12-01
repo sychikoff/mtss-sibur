@@ -20,7 +20,7 @@ async function print() {
     await page.goto(pathToFileURL(path.join(output,"MTS-Dispatch.html")).href + "#shift");
     await page.locator("#gate-fin-cards strong").first().waitFor();
     await page.locator("#gate-load").selectOption("peak");
-    await page.locator("#gate-preset").selectOption("15");
+    await page.locator("#gate-preset").selectOption("13");
     await page.locator("#gate-finish").click();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({path: path.join(output,"MTS-Dispatch-preview.png")});

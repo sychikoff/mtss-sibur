@@ -56,11 +56,21 @@ class CustomShiftTests(unittest.TestCase):
                 {"replications":1}, {"engine.loading_range_min":[5,2]},
                 {"engine.paper_check_range_min":[-1,2]}, {"site.tons_per_truck":0},
                 {"prices.realized_share":1.5}, {"engine.warehouse_variant":"other"},
-                {"engine.slot_period_weights":[0,0]}, {"detention.resource.rate_mid":6000},
+                {"engine.slot_period_weights":[0,0]}, {"prices.eligible_freight_share":1.01},
                 {"detention.market.billing_step_min":0}, {"detention.claim_share":float("nan")},
                 {"detention.perm.exclude_closed":"true"}, {"folder":"/tmp"}]:
             with self.subTest(values=values),self.assertRaises(InvalidField):
                 calculate({"values":values})
+
+    def test_retired_hour_prices_do_not_change_cash_and_zero_tender_has_no_upside(self):
+        options = {"trips":32, "replications":2, "prices.tender_compression_pct":0}
+        control = calculate({"values":options})
+        legacy = calculate({"values":{**options, "detention.resource.capture":1,
+                                      "detention.resource.rate_mid":100000}})
+        self.assertEqual(legacy, control)
+        for row in control["scenarios"][0]["rows"]:
+            self.assertEqual(row["net_m"], row["hard_cash_net_m"])
+            self.assertEqual(row["annual_tender_m"], 0)
 
 
 if __name__ == "__main__":

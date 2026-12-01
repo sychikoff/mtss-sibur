@@ -33,7 +33,7 @@ async function check() {
         }
         const row=sc.rows.find(r => r.mask===mask);
         assert.equal(await page.locator("#gate-fin-cards strong").first().textContent(),asMillions(row.net_m)+" млн ₽");
-        assert.equal(await page.locator("#gate-fin-cards strong").last().textContent(),asMillions(sc.contrasts.geo.net_m)+" млн ₽");
+        assert.equal(await page.locator("#gate-fin-cards strong").last().textContent(),asMillions(sc.contrasts.recommendedGeo.net_m)+" млн ₽");
       }
       await page.locator("#gate-best").click();
       const top=sc.rows.reduce((a,b)=>a.net_m>=b.net_m?a:b);
@@ -54,29 +54,16 @@ async function check() {
       }
       const costs = data.detention.scenarios[sc.id];
       assert.equal(await page.locator("#gate-detention").isVisible(), true);
-      for (const mode of ["perm","nknh","market","market_extra","capacity"]) {
+      for (const mode of ["perm","nknh","market","market_extra"]) {
         await page.locator("#gate-price-profile").selectOption(mode);
-        const totals = page.locator("#gate-price-rows tr").last().locator("td");
-        const expected = r => mode === "capacity" ? r.net_capacity_m : r.profiles[mode].net_m;
-        assert.equal(await totals.nth(1).textContent(), tariffValue(expected(costs.full)));
-        assert.equal(await totals.nth(2).textContent(), tariffValue(expected(costs.geo)));
-        const saving = page.locator("#gate-price-rows tr").nth(3).locator("td");
-        const component = r => mode === "capacity" ? r.capacity_captured_m : r.profiles[mode].saving_m;
-        assert.equal(await saving.nth(1).textContent(), tariffValue(component(costs.full)));
-        assert.equal(await saving.nth(2).textContent(), tariffValue(component(costs.geo)));
+        const savings=page.locator("#gate-price-rows tr").last().locator("td");
+        assert.equal(await savings.nth(1).textContent(),tariffValue(costs.full.profiles[mode].saving_m));
+        assert.equal(await savings.nth(2).textContent(),tariffValue(costs.geo.profiles[mode].saving_m));
         assert.ok(await page.locator("#gate-price-scope a").getAttribute("href"));
       }
       await page.locator('#gate-modules input[value="1"]').uncheck();
       assert.equal(await page.locator("#gate-price-rows tr").last().locator("td").nth(3).textContent(),
-                   tariffValue(costs.byMask["14"].net_capacity_m));
-      for (const share of [0,0.5,1]) {
-        await page.locator("#gate-capture").selectOption(String(share));
-        for (const [i,c] of [costs.full,costs.geo,costs.byMask["14"]].entries()) {
-          assert.equal(await page.locator("#gate-price-rows tr").last().locator("td").nth(1+i).textContent(),
-                       tariffValue(c.net_capacity_m - c.capacity_captured_m + share*c.capacity_mid_m));
-        }
-      }
-      await page.locator("#gate-capture").selectOption(String(data.detention.resource.capture));
+                   tariffValue(costs.byMask["14"].profiles.market_extra.saving_m));
     }
     await page.locator("#gate-fin-load").selectOption("base");
     assert.equal(await page.locator("#gate-load").inputValue(),"base");
@@ -94,7 +81,7 @@ async function check() {
     await page.setViewportSize({width:375,height:812});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.deepEqual(errors,[]);
-    console.log("PASS: 48 financial comparisons, 3 loads x 5 detention/capacity views, replay and queues, mobile, offline.");
+    console.log("PASS: 48 financial comparisons, 3 loads x 4 contract profiles, replay and queues, mobile, offline.");
   } finally {await browser.close();}
 }
 check().catch(err=>{console.error(err);process.exitCode=1;});
